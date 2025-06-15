@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.hilt)
+    // alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     id("kotlin-parcelize")
 }
@@ -63,10 +63,10 @@ dependencies {
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
     
-    // Hilt
-    implementation(libs.hilt.android)
-    implementation(libs.hilt.work)
-    ksp(libs.hilt.compiler)
+    // Hilt - temporarily disabled
+    // implementation(libs.hilt.android)
+    // implementation(libs.hilt.work)
+    // ksp(libs.hilt.compiler)
     
     // Room
     implementation(libs.room.runtime)

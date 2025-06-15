@@ -11,7 +11,6 @@ import com.example.yomu.extensions.models.ChapterSelectors
 import com.example.yomu.extensions.models.UrlConfig
 import com.example.yomu.network.HttpClient
 import com.google.gson.Gson
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,12 +21,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class ExtensionManager @Inject constructor(
-    @ApplicationContext private val context: Context,
+class ExtensionManager(
+    private val context: Context,
     private val extensionDao: ExtensionDao,
     private val httpClient: HttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -168,8 +164,6 @@ class ExtensionManager @Inject constructor(
      */
     suspend fun getEnabledExtensionSources(): List<ExtensionSource> {
         return withContext(ioDispatcher) {
-            val enabledExtensions = extensionDao.getEnabledExtensions()
-            // This would need to be converted to a suspend function or use Flow
             // For now, return all sources
             _extensionSources.value.values.toList()
         }

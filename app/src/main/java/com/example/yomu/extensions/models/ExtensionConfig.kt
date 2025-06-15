@@ -1,7 +1,6 @@
 package com.example.yomu.extensions.models
 
 import com.google.gson.annotations.SerializedName
-import java.net.URL
 
 /**
  * Configuration for JSON-based extensions
@@ -18,8 +17,8 @@ data class ExtensionConfig(
     @SerializedName("icon_url")
     val iconUrl: String = "",
     val selectors: SelectorConfig,
-    val settings: ExtensionSettings = ExtensionSettings(),
-    val url: URL
+    val urls: UrlConfig,
+    val settings: ExtensionSettings = ExtensionSettings()
 )
 
 /**
@@ -79,6 +78,19 @@ data class ChapterSelectors(
     val nextChapter: String = "",
     @SerializedName("prev_chapter")
     val prevChapter: String = ""
+)
+
+/**
+ * URL templates for different operations
+ */
+data class UrlConfig(
+    val search: String,
+    val popular: String = "",
+    val latest: String = "",
+    @SerializedName("novel_detail")
+    val novelDetail: String = "",
+    @SerializedName("chapter_list")
+    val chapterList: String = ""
 )
 
 /**

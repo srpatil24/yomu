@@ -8,7 +8,6 @@ import kotlinx.coroutines.delay
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import java.net.URL
 import java.util.*
 
 /**
@@ -28,7 +27,7 @@ class JsonExtensionSource(
     override suspend fun searchNovels(query: String, page: Int): List<Novel> {
         delay(config.settings.searchDelay)
         
-        val searchUrl = config.selectors.url.search
+        val searchUrl = config.urls.search
             .replace("{query}", query)
             .replace("{page}", page.toString())
         
@@ -97,8 +96,8 @@ class JsonExtensionSource(
     override suspend fun getChapterList(novelUrl: String): List<Chapter> {
         delay(config.settings.delayBetweenRequests)
         
-        val chapterListUrl = if (config.selectors.url.chapterList.isNotEmpty()) {
-            config.selectors.url.chapterList.replace("{novel_url}", novelUrl)
+        val chapterListUrl = if (config.urls.chapterList.isNotEmpty()) {
+            config.urls.chapterList.replace("{novel_url}", novelUrl)
         } else novelUrl
         
         val html = httpClient.get(chapterListUrl)
@@ -139,11 +138,11 @@ class JsonExtensionSource(
     }
     
     override suspend fun getPopularNovels(page: Int): List<Novel> {
-        if (config.selectors.url.popular.isEmpty()) return emptyList()
+        if (config.urls.popular.isEmpty()) return emptyList()
         
         delay(config.settings.delayBetweenRequests)
         
-        val popularUrl = config.selectors.url.popular.replace("{page}", page.toString())
+        val popularUrl = config.urls.popular.replace("{page}", page.toString())
         val fullUrl = resolveUrl(popularUrl)
         val html = httpClient.get(fullUrl)
         val document = Jsoup.parse(html)
@@ -170,11 +169,11 @@ class JsonExtensionSource(
     }
     
     override suspend fun getLatestNovels(page: Int): List<Novel> {
-        if (config.selectors.url.latest.isEmpty()) return emptyList()
+        if (config.urls.latest.isEmpty()) return emptyList()
         
         delay(config.settings.delayBetweenRequests)
         
-        val latestUrl = config.selectors.url.latest.replace("{page}", page.toString())
+        val latestUrl = config.urls.latest.replace("{page}", page.toString())
         val fullUrl = resolveUrl(latestUrl)
         val html = httpClient.get(fullUrl)
         val document = Jsoup.parse(html)
@@ -233,4 +232,4 @@ class JsonExtensionSource(
     private fun generateChapterId(novelId: String, chapterNumber: Int): String {
         return "${novelId}_chapter_$chapterNumber"
     }
-} 
+}

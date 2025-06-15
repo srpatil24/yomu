@@ -1,5 +1,6 @@
 package com.example.yomu.ui.library
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.*
 import androidx.appcompat.widget.SearchView
@@ -14,16 +15,18 @@ import com.example.yomu.R
 import com.example.yomu.databinding.FragmentLibraryBinding
 import com.example.yomu.ui.library.adapter.LibraryAdapter
 import com.example.yomu.ui.novel.NovelDetailActivity
-import dagger.hilt.android.AndroidEntryPoint
+import com.example.yomu.di.ServiceLocator
 import kotlinx.coroutines.launch
 
-@AndroidEntryPoint
 class LibraryFragment : Fragment(), MenuProvider {
 
     private var _binding: FragmentLibraryBinding? = null
     private val binding get() = _binding!!
     
-    private val viewModel: LibraryViewModel by viewModels()
+    private val viewModel: LibraryViewModel by viewModels { 
+        LibraryViewModel.Factory(ServiceLocator.provideNovelRepository(requireContext()))
+    }
+    
     private lateinit var adapter: LibraryAdapter
 
     override fun onCreateView(
@@ -42,13 +45,17 @@ class LibraryFragment : Fragment(), MenuProvider {
         
         setupRecyclerView()
         setupSwipeRefresh()
-        observeData()
+        observeViewModel()
     }
     
     private fun setupRecyclerView() {
         adapter = LibraryAdapter(
             onNovelClick = { novel ->
-                NovelDetailActivity.start(requireContext(), novel)
+                // Navigate to novel detail
+                val intent = Intent(requireContext(), NovelDetailActivity::class.java).apply {
+                    putExtra(NovelDetailActivity.EXTRA_NOVEL_ID, novel.id)
+                }
+                startActivity(intent)
             },
             onNovelLongClick = { novel ->
                 // TODO: Show novel options (remove from library, download, etc.)
@@ -68,9 +75,9 @@ class LibraryFragment : Fragment(), MenuProvider {
         }
     }
     
-    private fun observeData() {
+    private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.novels.collect { novels ->
                         adapter.submitList(novels)

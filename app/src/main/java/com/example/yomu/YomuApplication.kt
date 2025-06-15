@@ -1,19 +1,20 @@
 package com.example.yomu
 
 import android.app.Application
-import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import dagger.hilt.android.HiltAndroidApp
-import javax.inject.Inject
+import androidx.work.WorkManager
 
-@HiltAndroidApp
-class YomuApplication : Application(), Configuration.Provider {
-    
-    @Inject
-    lateinit var workerFactory: HiltWorkerFactory
-    
-    override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .build()
+class YomuApplication : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+        
+        // Initialize WorkManager with default configuration
+        if (!WorkManager.isInitialized()) {
+            WorkManager.initialize(
+                this,
+                Configuration.Builder().build()
+            )
+        }
+    }
 } 
