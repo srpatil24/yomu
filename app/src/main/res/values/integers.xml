@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library grid columns for different screen sizes -->
+    <integer name="library_columns">3</integer>
+</resources> 

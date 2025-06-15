@@ -7,4 +7,17 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    
+    <!-- Download indicator color -->
+    <color name="download_indicator_color">#4CAF50</color>
+    
+    <!-- Status colors -->
+    <color name="status_ongoing">#FF9800</color>
+    <color name="status_completed">#4CAF50</color>
+    <color name="status_hiatus">#F44336</color>
+    
+    <!-- Reading progress colors -->
+    <color name="progress_unread">#9E9E9E</color>
+    <color name="progress_reading">#2196F3</color>
+    <color name="progress_completed">#4CAF50</color>
 </resources>

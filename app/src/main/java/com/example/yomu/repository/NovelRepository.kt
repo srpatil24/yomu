@@ -1,0 +1,198 @@
+package com.example.yomu.repository
+
+import com.example.yomu.data.dao.ChapterDao
+import com.example.yomu.data.dao.NovelDao
+import com.example.yomu.data.dao.ReadingHistoryDao
+import com.example.yomu.data.entities.Chapter
+import com.example.yomu.data.entities.Novel
+import com.example.yomu.data.entities.ReadingHistory
+import com.example.yomu.extensions.ExtensionManager
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class NovelRepository @Inject constructor(
+    private val novelDao: NovelDao,
+    private val chapterDao: ChapterDao,
+    private val readingHistoryDao: ReadingHistoryDao,
+    private val extensionManager: ExtensionManager,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) {
+    
+    // Novel operations
+    fun getAllNovels(): Flow<List<Novel>> = novelDao.getAllNovels()
+    
+    fun getBookmarkedNovels(): Flow<List<Novel>> = novelDao.getBookmarkedNovels()
+    
+    fun getRecentlyReadNovels(): Flow<List<Novel>> = novelDao.getRecentlyReadNovels()
+    
+    fun getNovelById(novelId: String): Flow<Novel?> = novelDao.getNovelByIdFlow(novelId)
+    
+    suspend fun getNovelByIdOnce(novelId: String): Novel? = withContext(ioDispatcher) {
+        novelDao.getNovelById(novelId)
+    }
+    
+    suspend fun insertNovel(novel: Novel) = withContext(ioDispatcher) {
+        novelDao.insertNovel(novel)
+    }
+    
+    suspend fun updateNovel(novel: Novel) = withContext(ioDispatcher) {
+        novelDao.updateNovel(novel)
+    }
+    
+    suspend fun updateBookmarkStatus(novelId: String, isBookmarked: Boolean) = withContext(ioDispatcher) {
+        novelDao.updateBookmarkStatus(novelId, isBookmarked)
+    }
+    
+    suspend fun updateReadingProgress(novelId: String, chapterNumber: Int) = withContext(ioDispatcher) {
+        val timestamp = System.currentTimeMillis()
+        novelDao.updateReadingProgress(novelId, chapterNumber, timestamp)
+    }
+    
+    suspend fun deleteNovel(novel: Novel) = withContext(ioDispatcher) {
+        novelDao.deleteNovel(novel)
+    }
+    
+    // Chapter operations
+    fun getChaptersByNovelId(novelId: String): Flow<List<Chapter>> = chapterDao.getChaptersByNovelId(novelId)
+    
+    fun getDownloadedChapters(novelId: String): Flow<List<Chapter>> = chapterDao.getDownloadedChapters(novelId)
+    
+    suspend fun getChapterById(chapterId: String): Chapter? = withContext(ioDispatcher) {
+        chapterDao.getChapterById(chapterId)
+    }
+    
+    suspend fun insertChapters(chapters: List<Chapter>) = withContext(ioDispatcher) {
+        chapterDao.insertChapters(chapters)
+    }
+    
+    suspend fun updateChapterContent(chapterId: String, content: String) = withContext(ioDispatcher) {
+        val wordCount = content.split("\\s+".toRegex()).size
+        chapterDao.updateChapterContent(chapterId, content, System.currentTimeMillis(), wordCount)
+    }
+    
+    suspend fun updateScrollPosition(chapterId: String, scrollPosition: Int) = withContext(ioDispatcher) {
+        chapterDao.updateScrollPosition(chapterId, scrollPosition)
+    }
+    
+    // Reading history operations
+    fun getHistoryByNovelId(novelId: String): Flow<List<ReadingHistory>> = readingHistoryDao.getHistoryByNovelId(novelId)
+    
+    fun getRecentHistory(): Flow<List<ReadingHistory>> = readingHistoryDao.getRecentHistory()
+    
+    suspend fun insertReadingHistory(history: ReadingHistory) = withContext(ioDispatcher) {
+        readingHistoryDao.insertHistory(history)
+    }
+    
+    suspend fun getLastReadingSession(novelId: String): ReadingHistory? = withContext(ioDispatcher) {
+        readingHistoryDao.getLastReadingSession(novelId)
+    }
+    
+    // Extension-based operations
+    suspend fun searchNovels(query: String, extensionId: String? = null): List<Novel> = withContext(ioDispatcher) {
+        val results = mutableListOf<Novel>()
+        
+        if (extensionId != null) {
+            // Search in specific extension
+            val source = extensionManager.getExtensionSource(extensionId)
+            source?.let { 
+                try {
+                    results.addAll(it.searchNovels(query))
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        } else {
+            // Search across all enabled extensions
+            val sources = extensionManager.getAllExtensionSources()
+            for (source in sources) {
+                try {
+                    results.addAll(source.searchNovels(query))
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+        
+        results
+    }
+    
+    suspend fun getNovelDetails(novelUrl: String, extensionId: String): Novel? = withContext(ioDispatcher) {
+        val source = extensionManager.getExtensionSource(extensionId)
+        try {
+            source?.getNovelDetails(novelUrl)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+    
+    suspend fun getChapterList(novelUrl: String, extensionId: String): List<Chapter> = withContext(ioDispatcher) {
+        val source = extensionManager.getExtensionSource(extensionId)
+        try {
+            source?.getChapterList(novelUrl) ?: emptyList()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+    
+    suspend fun getChapterContent(chapterUrl: String, extensionId: String): String = withContext(ioDispatcher) {
+        val source = extensionManager.getExtensionSource(extensionId)
+        try {
+            source?.getChapterContent(chapterUrl) ?: ""
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ""
+        }
+    }
+    
+    suspend fun getPopularNovels(extensionId: String): List<Novel> = withContext(ioDispatcher) {
+        val source = extensionManager.getExtensionSource(extensionId)
+        try {
+            source?.getPopularNovels() ?: emptyList()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+    
+    suspend fun getLatestNovels(extensionId: String): List<Novel> = withContext(ioDispatcher) {
+        val source = extensionManager.getExtensionSource(extensionId)
+        try {
+            source?.getLatestNovels() ?: emptyList()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+    
+    // Combined operations
+    suspend fun addNovelToLibrary(novel: Novel): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            // Get full novel details
+            val detailedNovel = getNovelDetails(novel.url, novel.sourceId)
+                ?: return@withContext Result.failure(Exception("Failed to get novel details"))
+            
+            // Save novel to database
+            val bookmarkedNovel = detailedNovel.copy(isBookmarked = true)
+            insertNovel(bookmarkedNovel)
+            
+            // Get chapter list and save
+            val chapters = getChapterList(novel.url, novel.sourceId)
+            if (chapters.isNotEmpty()) {
+                insertChapters(chapters)
+                // Update total chapters count
+                novelDao.updateTotalChapters(bookmarkedNovel.id, chapters.size)
+            }
+            
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+} 

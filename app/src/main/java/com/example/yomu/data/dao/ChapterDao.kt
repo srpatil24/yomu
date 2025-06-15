@@ -1,0 +1,60 @@
+package com.example.yomu.data.dao
+
+import androidx.room.*
+import com.example.yomu.data.entities.Chapter
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ChapterDao {
+    
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId ORDER BY chapterNumber ASC")
+    fun getChaptersByNovelId(novelId: String): Flow<List<Chapter>>
+    
+    @Query("SELECT * FROM chapters WHERE id = :chapterId")
+    suspend fun getChapterById(chapterId: String): Chapter?
+    
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId AND chapterNumber = :chapterNumber")
+    suspend fun getChapterByNumber(novelId: String, chapterNumber: Int): Chapter?
+    
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId AND isDownloaded = 1 ORDER BY chapterNumber ASC")
+    fun getDownloadedChapters(novelId: String): Flow<List<Chapter>>
+    
+    @Query("SELECT * FROM chapters WHERE isDownloaded = 1")
+    fun getAllDownloadedChapters(): Flow<List<Chapter>>
+    
+    @Query("SELECT COUNT(*) FROM chapters WHERE novelId = :novelId")
+    suspend fun getChapterCount(novelId: String): Int
+    
+    @Query("SELECT COUNT(*) FROM chapters WHERE novelId = :novelId AND isDownloaded = 1")
+    suspend fun getDownloadedChapterCount(novelId: String): Int
+    
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId AND chapterNumber > :fromChapter ORDER BY chapterNumber ASC LIMIT :limit")
+    suspend fun getChaptersToDownload(novelId: String, fromChapter: Int, limit: Int): List<Chapter>
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertChapter(chapter: Chapter)
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertChapters(chapters: List<Chapter>)
+    
+    @Update
+    suspend fun updateChapter(chapter: Chapter)
+    
+    @Query("UPDATE chapters SET content = :content, isDownloaded = 1, dateDownloaded = :downloadDate, wordCount = :wordCount WHERE id = :chapterId")
+    suspend fun updateChapterContent(chapterId: String, content: String, downloadDate: Long, wordCount: Int)
+    
+    @Query("UPDATE chapters SET scrollPosition = :scrollPosition WHERE id = :chapterId")
+    suspend fun updateScrollPosition(chapterId: String, scrollPosition: Int)
+    
+    @Query("UPDATE chapters SET isDownloaded = 0, content = '' WHERE id = :chapterId")
+    suspend fun removeChapterContent(chapterId: String)
+    
+    @Delete
+    suspend fun deleteChapter(chapter: Chapter)
+    
+    @Query("DELETE FROM chapters WHERE novelId = :novelId")
+    suspend fun deleteChaptersByNovelId(novelId: String)
+    
+    @Query("DELETE FROM chapters WHERE novelId = :novelId AND isDownloaded = 0")
+    suspend fun deleteUndownloadedChapters(novelId: String)
+} 

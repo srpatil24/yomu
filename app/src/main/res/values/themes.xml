@@ -13,4 +13,11 @@
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
         <!-- Customize your theme here. -->
     </style>
+
+    <!-- Reader theme -->
+    <style name="Theme.Yomu.Reader" parent="Theme.Yomu">
+        <!-- Reader-specific theme customizations -->
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@color/white</item>
+    </style>
 </resources>
