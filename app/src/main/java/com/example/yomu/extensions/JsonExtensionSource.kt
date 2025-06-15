@@ -41,7 +41,7 @@ class JsonExtensionSource(
                 element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
             } else ""
             val coverUrl = if (config.selectors.search.novelCover.isNotEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.attr("src") ?: ""
+                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl() ?: ""
             } else ""
             val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
             
@@ -153,7 +153,7 @@ class JsonExtensionSource(
                 element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
             } else ""
             val coverUrl = if (config.selectors.search.novelCover.isNotEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.attr("src") ?: ""
+                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl() ?: ""
             } else ""
             val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
             
@@ -184,7 +184,7 @@ class JsonExtensionSource(
                 element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
             } else ""
             val coverUrl = if (config.selectors.search.novelCover.isNotEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.attr("src") ?: ""
+                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl() ?: ""
             } else ""
             val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
             
@@ -231,5 +231,11 @@ class JsonExtensionSource(
     
     private fun generateChapterId(novelId: String, chapterNumber: Int): String {
         return "${novelId}_chapter_$chapterNumber"
+    }
+    
+    private fun Element.getBestImageUrl(): String {
+        return this.attr("data-src").takeIf { it.isNotBlank() } ?: // RoyalRoad lazy load
+            this.attr("data-lazy-src").takeIf { it.isNotBlank() } ?: // common alt attribute
+            this.attr("src")
     }
 }

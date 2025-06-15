@@ -42,7 +42,7 @@ class SearchNovelAdapter(
                 novelAuthor.text = novel.author
 
                 Glide.with(novelCover.context)
-                    .load(novel.coverUrl)
+                    .load(novel.coverUrl.ifEmpty { null })
                     .placeholder(R.drawable.placeholder_novel_cover)
                     .error(R.drawable.placeholder_novel_cover)
                     .transition(DrawableTransitionOptions.withCrossFade())

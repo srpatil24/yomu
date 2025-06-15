@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.databinding.ActivityExtensionSearchBinding
 import com.example.yomu.di.ServiceLocator
 import com.example.yomu.ui.search.adapter.SearchNovelAdapter
@@ -53,8 +54,22 @@ class ExtensionSearchActivity : AppCompatActivity() {
             // TODO: Open NovelDetailActivity once implemented with extension search flow
             Toast.makeText(this, novel.title, Toast.LENGTH_SHORT).show()
         }
-        binding.recyclerView.layoutManager = GridLayoutManager(this, spanCount)
+        val layoutManager = GridLayoutManager(this, spanCount)
+        binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.adapter = adapter
+
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                if (dy <= 0) return // only check when scrolling down
+                val visibleItemCount = layoutManager.childCount
+                val totalItemCount = layoutManager.itemCount
+                val firstVisibleItem = layoutManager.findFirstVisibleItemPosition()
+                if (visibleItemCount + firstVisibleItem >= totalItemCount - 4) {
+                    viewModel.loadNextPage()
+                }
+            }
+        })
     }
 
     private fun setupSearchView() {

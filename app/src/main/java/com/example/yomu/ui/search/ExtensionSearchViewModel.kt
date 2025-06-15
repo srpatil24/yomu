@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ExtensionSearchViewModel(
     private val source: ExtensionSource,
@@ -26,8 +28,12 @@ class ExtensionSearchViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    private val lock = Mutex()
+    private var currentPage = 1
+    private var isLastPage = false
+    private var currentQuery: String = ""
+
     init {
-        // Load popular novels (best rated) on start
         loadPopular()
     }
 
@@ -35,7 +41,10 @@ class ExtensionSearchViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val list = withContext(ioDispatcher) { source.getPopularNovels(1) }
+                currentPage = 1
+                currentQuery = ""
+                isLastPage = false
+                val list = withContext(ioDispatcher) { source.getPopularNovels(currentPage) }
                 _novels.value = list
             } catch (e: Exception) {
                 _error.value = e.message ?: "Unknown error"
@@ -50,12 +59,44 @@ class ExtensionSearchViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val list = withContext(ioDispatcher) { source.searchNovels(query.trim(), 1) }
+                currentPage = 1
+                isLastPage = false
+                currentQuery = query.trim()
+                val list = withContext(ioDispatcher) { source.searchNovels(currentQuery, currentPage) }
                 _novels.value = list
             } catch (e: Exception) {
                 _error.value = e.message ?: "Search failed"
             } finally {
                 _isLoading.value = false
+            }
+        }
+    }
+
+    fun loadNextPage() {
+        if (isLastPage || _isLoading.value) return
+        viewModelScope.launch {
+            lock.withLock {
+                val nextPage = currentPage + 1
+                _isLoading.value = true
+                try {
+                    val newItems = withContext(ioDispatcher) {
+                        if (currentQuery.isBlank()) {
+                            source.getPopularNovels(nextPage)
+                        } else {
+                            source.searchNovels(currentQuery, nextPage)
+                        }
+                    }
+                    if (newItems.isEmpty()) {
+                        isLastPage = true
+                    } else {
+                        currentPage = nextPage
+                        _novels.value = _novels.value + newItems
+                    }
+                } catch (e: Exception) {
+                    _error.value = e.message
+                } finally {
+                    _isLoading.value = false
+                }
             }
         }
     }
