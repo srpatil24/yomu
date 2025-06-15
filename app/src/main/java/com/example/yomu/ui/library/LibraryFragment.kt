@@ -4,61 +4,96 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import com.example.yomu.R
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
 import com.example.yomu.databinding.FragmentLibraryBinding
+import com.example.yomu.di.ServiceLocator
+import com.example.yomu.ui.library.adapter.LibraryAdapter
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class LibraryFragment : Fragment() {
 
     private var _binding: FragmentLibraryBinding? = null
     private val binding get() = _binding!!
 
+    private val viewModel: LibraryViewModel by viewModels {
+        LibraryViewModel.Factory(
+            ServiceLocator.provideNovelRepository(requireContext())
+        )
+    }
+
+    private lateinit var adapter: LibraryAdapter
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        try {
-            // Test if the fragment layout can inflate
-            _binding = FragmentLibraryBinding.inflate(inflater, container, false)
-            return binding.root
-        } catch (e: Exception) {
-            e.printStackTrace()
-            // Fall back to simple layout if binding fails
-            return inflater.inflate(android.R.layout.simple_list_item_1, container, false)
-        }
+        _binding = FragmentLibraryBinding.inflate(inflater, container, false)
+        return binding.root
     }
-    
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        
-        try {
-            // If we have the binding, add a prominent test message
-            if (_binding != null) {
-                // Hide the swipe refresh layout completely
-                binding.swipeRefresh.visibility = View.GONE
-                
-                // Create a big, obvious test TextView
-                val testTextView = TextView(requireContext())
-                testTextView.text = "✅ LAYOUT BINDING WORKS!\n\nStep 1: SUCCESS\n\nThe fragment layout loaded without crashing!"
-                testTextView.textSize = 20f
-                testTextView.setPadding(50, 100, 50, 50)
-                testTextView.gravity = android.view.Gravity.CENTER
-                
-                // Add it to the root coordinator layout with centered gravity
-                val rootLayout = binding.root as androidx.coordinatorlayout.widget.CoordinatorLayout
-                val lp = androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    gravity = android.view.Gravity.CENTER
-                }
-                rootLayout.addView(testTextView, lp)
+
+        setupRecyclerView()
+        setupSwipeRefresh()
+        observeViewModel()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Ensure example extensions are available so search & scrape can work without manual install.
+        // This runs in a background coroutine so it won't block UI.
+        lifecycleScope.launch {
+            try {
+                ServiceLocator.provideExtensionManager(requireContext()).createExampleExtensions()
+            } catch (e: Exception) {
+                // Ignored – examples might already exist
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            // If anything fails, the fallback layout is already showing
+        }
+    }
+
+    private fun setupRecyclerView() {
+        // Show grid with 3 columns in portrait, 5 in landscape – simple approach
+        val spanCount = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) 3 else 5
+        adapter = LibraryAdapter(
+            onNovelClick = { novel ->
+                // TODO: Launch NovelDetailActivity – for now just show a toast so user sees interaction works
+                android.widget.Toast.makeText(requireContext(), novel.title, android.widget.Toast.LENGTH_SHORT).show()
+            },
+            onNovelLongClick = { novel ->
+                // TODO: show contextual menu – for now remove bookmark
+                viewModel.removeFromLibrary(novel)
+                true
+            }
+        )
+        binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), spanCount)
+        binding.recyclerView.adapter = adapter
+    }
+
+    private fun setupSwipeRefresh() {
+        binding.swipeRefresh.setOnRefreshListener {
+            viewModel.refreshLibrary()
+        }
+    }
+
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            viewModel.novels.collectLatest { novels ->
+                adapter.submitList(novels)
+                binding.emptyView.isVisible = novels.isEmpty()
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.isLoading.collectLatest { isLoading ->
+                binding.swipeRefresh.isRefreshing = isLoading
+            }
         }
     }
 

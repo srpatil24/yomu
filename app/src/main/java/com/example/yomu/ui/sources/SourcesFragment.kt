@@ -4,26 +4,63 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import com.example.yomu.R
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.yomu.databinding.FragmentSourcesBinding
+import com.example.yomu.di.ServiceLocator
+import com.example.yomu.ui.sources.adapter.ExtensionAdapter
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class SourcesFragment : Fragment() {
+
+    private var _binding: FragmentSourcesBinding? = null
+    private val binding get() = _binding!!
+
+    private val viewModel: SourcesViewModel by viewModels {
+        SourcesViewModel.Factory(ServiceLocator.provideExtensionManager(requireContext()))
+    }
+
+    private lateinit var adapter: ExtensionAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        // Inflate a simple one-line list item that is just a TextView.
-        val root = inflater.inflate(android.R.layout.simple_list_item_1, container, false)
+    ): View {
+        _binding = FragmentSourcesBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        (root.findViewById<View>(android.R.id.text1) as? android.widget.TextView)?.apply {
-            text = "🌐 Browse and add novel sources here.\n\n(Placeholder screen is working.)"
-            textSize = 18f
-            gravity = android.view.Gravity.CENTER
-            setPadding(32, 64, 32, 32)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        setupRecyclerView()
+        observeViewModel()
+    }
+
+    private fun setupRecyclerView() {
+        adapter = ExtensionAdapter { extension ->
+            viewModel.toggleEnabled(extension)
         }
+        binding.sourcesRecycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.sourcesRecycler.adapter = adapter
+    }
 
-        return root
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            viewModel.extensions.collectLatest { list ->
+                adapter.submitList(list)
+                binding.sourcesEmpty.isVisible = list.isEmpty()
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 } 
