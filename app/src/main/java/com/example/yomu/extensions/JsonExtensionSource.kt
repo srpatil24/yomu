@@ -41,15 +41,17 @@ class JsonExtensionSource(
                 element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
             } else ""
             val coverUrl = if (config.selectors.search.novelCover.isNotEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl() ?: ""
-            } else ""
+                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl()
+            } else null
+            val resolvedCover = coverUrl ?: element.selectFirst("img[data-src]")?.getBestImageUrl()
+                ?: element.selectFirst("img")?.getBestImageUrl() ?: ""
             val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
             
             Novel(
                 id = generateNovelId(novelUrl),
                 title = title,
                 author = author,
-                coverUrl = resolveUrl(coverUrl),
+                coverUrl = resolveUrl(resolvedCover),
                 sourceId = config.id,
                 url = resolveUrl(novelUrl)
             )
@@ -153,15 +155,17 @@ class JsonExtensionSource(
                 element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
             } else ""
             val coverUrl = if (config.selectors.search.novelCover.isNotEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl() ?: ""
-            } else ""
+                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl()
+            } else null
+            val resolvedCover = coverUrl ?: element.selectFirst("img[data-src]")?.getBestImageUrl()
+                ?: element.selectFirst("img")?.getBestImageUrl() ?: ""
             val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
             
             Novel(
                 id = generateNovelId(novelUrl),
                 title = title,
                 author = author,
-                coverUrl = resolveUrl(coverUrl),
+                coverUrl = resolveUrl(resolvedCover),
                 sourceId = config.id,
                 url = resolveUrl(novelUrl)
             )
@@ -184,15 +188,17 @@ class JsonExtensionSource(
                 element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
             } else ""
             val coverUrl = if (config.selectors.search.novelCover.isNotEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl() ?: ""
-            } else ""
+                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl()
+            } else null
+            val resolvedCover = coverUrl ?: element.selectFirst("img[data-src]")?.getBestImageUrl()
+                ?: element.selectFirst("img")?.getBestImageUrl() ?: ""
             val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
             
             Novel(
                 id = generateNovelId(novelUrl),
                 title = title,
                 author = author,
-                coverUrl = resolveUrl(coverUrl),
+                coverUrl = resolveUrl(resolvedCover),
                 sourceId = config.id,
                 url = resolveUrl(novelUrl)
             )
@@ -214,14 +220,12 @@ class JsonExtensionSource(
     }
     
     private fun resolveUrl(url: String): String {
-        return if (url.startsWith("http")) {
-            url
-        } else if (url.startsWith("/")) {
-            "${baseUrl.trimEnd('/')}$url"
-        } else if (url.isNotEmpty()) {
-            "${baseUrl.trimEnd('/')}/$url"
-        } else {
-            ""
+        return when {
+            url.startsWith("http") -> url
+            url.startsWith("//") -> "https:$url"
+            url.startsWith("/") -> "${baseUrl.trimEnd('/')}$url"
+            url.isNotEmpty() -> "${baseUrl.trimEnd('/')}/$url"
+            else -> ""
         }
     }
     
