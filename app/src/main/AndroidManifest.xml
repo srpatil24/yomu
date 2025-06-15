@@ -60,6 +60,12 @@
             android:exported="false"
             android:theme="@style/Theme.Yomu" />
             
+        <!-- Extension Search Activity -->
+        <activity
+            android:name=".ui.search.ExtensionSearchActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+            
     </application>
 
 </manifest>

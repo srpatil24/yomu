@@ -9,7 +9,8 @@ import com.example.yomu.data.entities.ExtensionInfo
 import com.example.yomu.databinding.ItemExtensionBinding
 
 class ExtensionAdapter(
-    private val onToggleEnabled: (ExtensionInfo) -> Unit
+    private val onToggleEnabled: (ExtensionInfo) -> Unit,
+    private val onExtensionClick: (ExtensionInfo) -> Unit
 ) : ListAdapter<ExtensionInfo, ExtensionAdapter.ExtensionViewHolder>(DiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ExtensionViewHolder {
@@ -35,6 +36,11 @@ class ExtensionAdapter(
             binding.extensionSwitch.isChecked = info.isEnabled
             binding.extensionSwitch.setOnCheckedChangeListener { _, _ ->
                 onToggleEnabled(info)
+            }
+
+            // Open search on click anywhere except the switch
+            binding.root.setOnClickListener {
+                onExtensionClick(info)
             }
         }
     }
