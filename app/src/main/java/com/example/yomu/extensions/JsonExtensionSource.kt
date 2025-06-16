@@ -64,10 +64,26 @@ class JsonExtensionSource(
         val document = Jsoup.parse(html)
         val selectors = config.selectors.novel
         
-        val title = document.selectFirst(selectors.title)?.text() ?: ""
-        val author = if (selectors.author.isNotEmpty()) {
-            document.selectFirst(selectors.author)?.text() ?: ""
-        } else ""
+        // Try multiple ways to get the title
+        val title = when {
+            selectors.title.isNotEmpty() -> {
+                document.selectFirst(selectors.title)?.text()
+                    ?: document.selectFirst("meta[property='og:title']")?.attr("content")
+                    ?: ""
+            }
+            else -> document.selectFirst("meta[property='og:title']")?.attr("content") ?: ""
+        }.trim()
+        
+        // Try multiple ways to get the author
+        val author = when {
+            selectors.author.isNotEmpty() -> {
+                document.selectFirst(selectors.author)?.text()
+                    ?: document.selectFirst("h4.font-white a")?.text()
+                    ?: ""
+            }
+            else -> document.selectFirst("h4.font-white a")?.text() ?: ""
+        }.trim()
+        
         val description = if (selectors.description.isNotEmpty()) {
             document.selectFirst(selectors.description)?.text() ?: ""
         } else ""

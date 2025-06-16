@@ -262,8 +262,8 @@ class ExtensionManager(
                         nextPage = ".pagination .next a"
                     ),
                     novel = NovelSelectors(
-                        title = "h1[property=name]",
-                        author = "h4[property=author] > a > span",
+                        title = "h1.font-white",
+                        author = "h4.font-white a",
                         description = "div.description",
                         cover = "div.row-novel-header img.thumbnail",
                         status = """.fic-header-stats > .label""",
