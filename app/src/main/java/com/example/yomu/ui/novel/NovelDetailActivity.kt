@@ -117,10 +117,10 @@ class NovelDetailActivity : AppCompatActivity() {
 
     private fun updateUi(novel: Novel) {
         binding.collapsingToolbar.title = novel.title
-        binding.novelTitle.text = novel.title
         binding.novelAuthor.text = novel.author
         binding.novelDescription.text = novel.description
 
+        // Only load image if URL is not empty
         if (novel.coverUrl.isNotEmpty()) {
             Glide.with(this)
                 .load(novel.coverUrl)
@@ -128,6 +128,7 @@ class NovelDetailActivity : AppCompatActivity() {
                 .error(R.drawable.placeholder_novel_cover)
                 .into(binding.novelCover)
         } else {
+            // If no cover URL, just show placeholder
             binding.novelCover.setImageResource(R.drawable.placeholder_novel_cover)
         }
     }
