@@ -32,39 +32,37 @@ class NovelDetailViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
     
-    fun loadNovelDetails(novelId: String) {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
-            
-            try {
-                // Load novel from database first
-                novelRepository.getNovelById(novelId).collect { novelEntity ->
-                    if (novelEntity != null) {
-                        _novel.value = novelEntity
-                        _isBookmarked.value = novelEntity.isBookmarked
-                        
-                        // Load chapters
-                        loadChapters(novelId)
-                    } else {
-                        // This case can happen if the novel is not in the library yet.
-                        // We should use the initial novel data passed to the activity.
-                        // The activity now calls this, but we should also handle the case where the novel is passed directly.
-                    }
-                    _isLoading.value = false
-                }
-            } catch (e: Exception) {
-                _isLoading.value = false
-                _error.value = e.message ?: "An error occurred"
-            }
-        }
-    }
+    // Store initial novel data
+    private var initialNovel: Novel? = null
     
-    // This method is called from the activity with the novel from the intent.
-    // It allows the UI to show initial data while we check the database.
     fun setInitialNovel(novel: Novel) {
+        initialNovel = novel
         _novel.value = novel
         loadNovelDetails(novel.id)
+    }
+    
+    fun loadNovelDetails(novelId: String) = viewModelScope.launch {
+        _isLoading.value = true
+        val dbNovel = novelRepository.getNovelByIdOnce(novelId)
+        if (dbNovel != null) {
+            _novel.value = dbNovel
+            _isBookmarked.value = dbNovel.isBookmarked
+            
+            // Load chapters
+            loadChapters(novelId)
+        } else {
+            // Use initial novel data for scraping
+            val novel = initialNovel ?: return@launch
+            val scraped = novelRepository.getNovelDetails(novel.url, novel.sourceId)
+            val chapters = novelRepository.getChapterList(novel.url, novel.sourceId)
+            if (scraped != null) {
+                novelRepository.insertNovel(scraped.copy(isBookmarked = false))
+                if (chapters.isNotEmpty()) novelRepository.insertChapters(chapters)
+                _novel.value = scraped
+                _chapters.value = chapters
+            }
+        }
+        _isLoading.value = false
     }
     
     private fun loadChapters(novelId: String) {
@@ -79,23 +77,14 @@ class NovelDetailViewModel @Inject constructor(
         }
     }
     
-    fun toggleBookmark() {
-        val currentNovel = _novel.value ?: return
-        
-        viewModelScope.launch {
-            try {
-                val newBookmarkStatus = !_isBookmarked.value
-                
-                if (newBookmarkStatus) {
-                    novelRepository.addNovelToLibrary(currentNovel)
-                } else {
-                    novelRepository.updateBookmarkStatus(currentNovel.id, false)
-                }
-                
-                _isBookmarked.value = newBookmarkStatus
-            } catch (e: Exception) {
-                _error.value = e.message ?: "Failed to update bookmark status"
-            }
+    fun toggleBookmark() = viewModelScope.launch {
+        val n = _novel.value ?: return@launch
+        if (_isBookmarked.value) {
+            novelRepository.updateBookmarkStatus(n.id, false)
+            _isBookmarked.value = false
+        } else {                                    // first-time add
+            novelRepository.addNovelToLibrary(n)    // this inserts novel&chapters
+            _isBookmarked.value = true
         }
     }
     

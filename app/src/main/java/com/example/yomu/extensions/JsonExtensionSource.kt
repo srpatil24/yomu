@@ -71,9 +71,18 @@ class JsonExtensionSource(
         val description = if (selectors.description.isNotEmpty()) {
             document.selectFirst(selectors.description)?.text() ?: ""
         } else ""
-        val coverUrl = if (selectors.cover.isNotEmpty()) {
-            document.selectFirst(selectors.cover)?.attr("src") ?: ""
-        } else ""
+        
+        // Try multiple ways to get the cover URL
+        val coverUrl = when {
+            selectors.cover.isNotEmpty() -> {
+                document.selectFirst(selectors.cover)?.attr("src")
+                    ?: document.selectFirst(selectors.cover)?.attr("data-src")
+                    ?: document.selectFirst("meta[property='og:image']")?.attr("content")
+                    ?: ""
+            }
+            else -> document.selectFirst("meta[property='og:image']")?.attr("content") ?: ""
+        }
+        
         val status = if (selectors.status.isNotEmpty()) {
             document.selectFirst(selectors.status)?.text() ?: ""
         } else ""

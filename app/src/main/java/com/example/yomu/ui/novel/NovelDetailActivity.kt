@@ -121,11 +121,15 @@ class NovelDetailActivity : AppCompatActivity() {
         binding.novelAuthor.text = novel.author
         binding.novelDescription.text = novel.description
 
-        Glide.with(this)
-            .load(novel.coverUrl)
-            .placeholder(R.drawable.placeholder_novel_cover)
-            .error(R.drawable.placeholder_novel_cover)
-            .into(binding.novelCover)
+        if (novel.coverUrl.isNotEmpty()) {
+            Glide.with(this)
+                .load(novel.coverUrl)
+                .placeholder(R.drawable.placeholder_novel_cover)
+                .error(R.drawable.placeholder_novel_cover)
+                .into(binding.novelCover)
+        } else {
+            binding.novelCover.setImageResource(R.drawable.placeholder_novel_cover)
+        }
     }
 
     companion object {

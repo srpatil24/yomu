@@ -254,20 +254,21 @@ class ExtensionManager(
                 description = "Popular English web novel platform",
                 selectors = SelectorConfig(
                     search = SearchSelectors(
-                        novelList = ".fiction-list .fiction-list-item",
-                        novelTitle = ".fiction-title a",
-                        novelAuthor = ".fiction-author a",
+                        novelList = "div.fiction-list-item",
+                        novelTitle = "h2.fiction-title > a",
+                        novelAuthor = "span.author > a",
                         novelCover = "img",
-                        novelUrl = ".fiction-title a"
+                        novelUrl = "h2.fiction-title > a",
+                        nextPage = ".pagination .next a"
                     ),
                     novel = NovelSelectors(
-                        title = ".ont-weight-bold",
-                        author = "a[href^='/author/']",
-                        description = ".description",
-                        cover = ".port-img-container img",
-                        status = ".fiction-info .label",
-                        genres = ".fiction-info .tags a",
-                        chapterList = "#chapters .chapter-row",
+                        title = "h1[property=name]",
+                        author = "h4[property=author] > a > span",
+                        description = "div.description",
+                        cover = "div.row-novel-header img.thumbnail",
+                        status = """.fic-header-stats > .label""",
+                        genres = ".tags a",
+                        chapterList = "table#chapters > tbody > tr",
                         chapterTitle = "a",
                         chapterUrl = "a"
                     ),

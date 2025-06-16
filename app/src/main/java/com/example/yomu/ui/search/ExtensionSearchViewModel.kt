@@ -75,7 +75,9 @@ class ExtensionSearchViewModel @Inject constructor(
                 if (newNovels.isEmpty()) {
                     isLastPage = true
                 } else {
-                    _novels.value = _novels.value + newNovels
+                    val currentList = _novels.value.toMutableList()
+                    currentList.addAll(newNovels)
+                    _novels.value = currentList
                     currentPage++
                 }
             } catch (e: Exception) {
