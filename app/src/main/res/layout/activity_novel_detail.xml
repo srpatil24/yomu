@@ -57,19 +57,40 @@
                 android:textSize="16sp"
                 tools:text="Novel Author" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/bookmark_button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="@string/bookmark" />
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                app:icon="@drawable/ic_bookmark_border"
+                android:text="@string/add_to_library" />
 
-            <TextView
-                android:id="@+id/novel_description"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                tools:text="This is a long description of the novel. It might span multiple lines and give a good idea of what the story is about."/>
+                android:orientation="vertical"
+                android:layout_marginTop="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/summary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/novel_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:maxLines="3"
+                    android:ellipsize="end"
+                    android:clickable="true"
+                    android:focusable="true"
+                    tools:text="This is a long description of the novel. It might span multiple lines and give a good idea of what the story is about."/>
+
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -90,5 +111,13 @@
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminate="true"
+        android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout> 

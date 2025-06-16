@@ -80,4 +80,7 @@
     <!-- Novel Detail Screen -->
     <string name="bookmark">Bookmark</string>
     <string name="chapters">Chapters</string>
+    <string name="add_to_library">Add to Library</string>
+    <string name="summary">Summary</string>
+    <string name="remove_from_library">Remove from Library</string>
 </resources>

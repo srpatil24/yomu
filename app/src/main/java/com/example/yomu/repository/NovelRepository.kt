@@ -42,7 +42,14 @@ class NovelRepository(
     }
     
     suspend fun updateBookmarkStatus(novelId: String, isBookmarked: Boolean) = withContext(ioDispatcher) {
-        novelDao.updateBookmarkStatus(novelId, isBookmarked)
+        if (isBookmarked) {
+            // If bookmarking, we need the full novel data
+            val novel = novelDao.getNovelById(novelId) ?: return@withContext
+            addNovelToLibrary(novel)
+        } else {
+            // If removing bookmark, just remove from library
+            removeFromLibrary(novelId)
+        }
     }
     
     suspend fun updateReadingProgress(novelId: String, chapterNumber: Int) = withContext(ioDispatcher) {
@@ -68,8 +75,7 @@ class NovelRepository(
     }
     
     suspend fun updateChapterContent(chapterId: String, content: String) = withContext(ioDispatcher) {
-        val wordCount = content.split("\\s+".toRegex()).size
-        chapterDao.updateChapterContent(chapterId, content, System.currentTimeMillis(), wordCount)
+        chapterDao.updateChapterContent(chapterId, content)
     }
     
     suspend fun updateScrollPosition(chapterId: String, scrollPosition: Int) = withContext(ioDispatcher) {
@@ -171,21 +177,43 @@ class NovelRepository(
     // Combined operations
     suspend fun addNovelToLibrary(novel: Novel): Result<Unit> = withContext(ioDispatcher) {
         try {
-            // Get full novel details
-            val detailedNovel = getNovelDetails(novel.url, novel.sourceId)
-                ?: return@withContext Result.failure(Exception("Failed to get novel details"))
-            
-            // Save novel to database
-            val bookmarkedNovel = detailedNovel.copy(isBookmarked = true)
+            // Get full novel details if not already in library
+            val detailedNovel = if (!novel.isBookmarked) {
+                getNovelDetails(novel.url, novel.sourceId)
+                    ?: return@withContext Result.failure(Exception("Failed to get novel details"))
+            } else novel
+
+            // Save novel to database with bookmark flag
+            val bookmarkedNovel = detailedNovel.copy(
+                isBookmarked = true,
+                dateAdded = System.currentTimeMillis()
+            )
             insertNovel(bookmarkedNovel)
             
-            // Get chapter list and save
-            val chapters = getChapterList(novel.url, novel.sourceId)
-            if (chapters.isNotEmpty()) {
-                insertChapters(chapters)
-                // Update total chapters count
-                novelDao.updateTotalChapters(bookmarkedNovel.id, chapters.size)
+            // Get chapter list and save if not already in database
+            val existingChapters = chapterDao.getChaptersByNovelIdOnce(novel.id)
+            if (existingChapters.isEmpty()) {
+                val chapters = getChapterList(novel.url, novel.sourceId)
+                if (chapters.isNotEmpty()) {
+                    insertChapters(chapters)
+                    // Update total chapters count
+                    novelDao.updateTotalChapters(bookmarkedNovel.id, chapters.size)
+                }
             }
+            
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun removeFromLibrary(novelId: String) = withContext(ioDispatcher) {
+        try {
+            // Delete chapters first
+            chapterDao.deleteChaptersByNovelId(novelId)
+            
+            // Update novel to remove from library but keep basic info
+            novelDao.updateBookmarkStatus(novelId, false)
             
             Result.success(Unit)
         } catch (e: Exception) {

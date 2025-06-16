@@ -3,9 +3,11 @@ package com.example.yomu.ui.novel
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -74,6 +76,17 @@ class NovelDetailActivity : AppCompatActivity() {
         binding.bookmarkButton.setOnClickListener {
             viewModel.toggleBookmark()
         }
+
+        // Handle description expand/collapse
+        binding.novelDescription.setOnClickListener {
+            if (binding.novelDescription.maxLines == 3) {
+                binding.novelDescription.maxLines = Integer.MAX_VALUE
+                binding.novelDescription.ellipsize = null
+            } else {
+                binding.novelDescription.maxLines = 3
+                binding.novelDescription.ellipsize = TextUtils.TruncateAt.END
+            }
+        }
     }
 
     private fun observeViewModel() {
@@ -91,16 +104,12 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
                 launch {
                     viewModel.isBookmarked.collect { isBookmarked ->
-                        binding.bookmarkButton.text = if (isBookmarked) {
-                            getString(R.string.novel_remove_from_library)
-                        } else {
-                            getString(R.string.novel_add_to_library)
-                        }
+                        updateBookmarkButton(isBookmarked)
                     }
                 }
                 launch {
                     viewModel.isLoading.collect { isLoading ->
-                        // TODO: Add a progress bar to the layout
+                        binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
                     }
                 }
                 launch {
@@ -130,6 +139,18 @@ class NovelDetailActivity : AppCompatActivity() {
         } else {
             // If no cover URL, just show placeholder
             binding.novelCover.setImageResource(R.drawable.placeholder_novel_cover)
+        }
+    }
+
+    private fun updateBookmarkButton(isBookmarked: Boolean) {
+        binding.bookmarkButton.apply {
+            if (isBookmarked) {
+                text = getString(R.string.remove_from_library)
+                icon = ContextCompat.getDrawable(context, R.drawable.ic_bookmark)
+            } else {
+                text = getString(R.string.add_to_library)
+                icon = ContextCompat.getDrawable(context, R.drawable.ic_bookmark_border)
+            }
         }
     }
 

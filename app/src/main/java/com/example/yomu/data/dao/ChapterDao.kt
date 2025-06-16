@@ -10,13 +10,16 @@ interface ChapterDao {
     @Query("SELECT * FROM chapters WHERE novelId = :novelId ORDER BY chapterNumber ASC")
     fun getChaptersByNovelId(novelId: String): Flow<List<Chapter>>
     
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId ORDER BY chapterNumber ASC")
+    suspend fun getChaptersByNovelIdOnce(novelId: String): List<Chapter>
+    
     @Query("SELECT * FROM chapters WHERE id = :chapterId")
     suspend fun getChapterById(chapterId: String): Chapter?
     
     @Query("SELECT * FROM chapters WHERE novelId = :novelId AND chapterNumber = :chapterNumber")
     suspend fun getChapterByNumber(novelId: String, chapterNumber: Int): Chapter?
     
-    @Query("SELECT * FROM chapters WHERE novelId = :novelId AND isDownloaded = 1 ORDER BY chapterNumber ASC")
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId AND content != '' ORDER BY chapterNumber ASC")
     fun getDownloadedChapters(novelId: String): Flow<List<Chapter>>
     
     @Query("SELECT * FROM chapters WHERE isDownloaded = 1")
@@ -40,8 +43,8 @@ interface ChapterDao {
     @Update
     suspend fun updateChapter(chapter: Chapter)
     
-    @Query("UPDATE chapters SET content = :content, isDownloaded = 1, dateDownloaded = :downloadDate, wordCount = :wordCount WHERE id = :chapterId")
-    suspend fun updateChapterContent(chapterId: String, content: String, downloadDate: Long, wordCount: Int)
+    @Query("UPDATE chapters SET content = :content WHERE id = :chapterId")
+    suspend fun updateChapterContent(chapterId: String, content: String)
     
     @Query("UPDATE chapters SET scrollPosition = :scrollPosition WHERE id = :chapterId")
     suspend fun updateScrollPosition(chapterId: String, scrollPosition: Int)
