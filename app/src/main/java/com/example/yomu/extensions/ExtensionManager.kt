@@ -2,14 +2,13 @@ package com.example.yomu.extensions
 
 import android.content.Context
 import com.example.yomu.data.dao.ExtensionDao
-import com.example.yomu.data.entities.ExtensionInfo
+import com.example.yomu.data.entities.Extension
 import com.example.yomu.extensions.models.ExtensionConfig
 import com.example.yomu.extensions.models.SelectorConfig
 import com.example.yomu.extensions.models.SearchSelectors
 import com.example.yomu.extensions.models.NovelSelectors
 import com.example.yomu.extensions.models.ChapterSelectors
 import com.example.yomu.extensions.models.UrlConfig
-import com.example.yomu.network.HttpClient
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -19,13 +18,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
 
 class ExtensionManager(
     private val context: Context,
     private val extensionDao: ExtensionDao,
-    private val httpClient: HttpClient,
+    private val httpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     
@@ -52,6 +52,9 @@ class ExtensionManager(
         extensionScope.launch {
             _isLoading.value = true
             try {
+                // Ensure example extensions are created on first launch
+                createExampleExtensions()
+
                 val sources = mutableMapOf<String, ExtensionSource>()
                 
                 // Load JSON extensions
@@ -99,17 +102,17 @@ class ExtensionManager(
                 _extensionSources.value = currentSources
                 
                 // Save to database
-                val extensionInfo = ExtensionInfo(
+                val extension = Extension(
                     id = config.id,
                     name = config.name,
                     version = config.version,
-                    author = config.author,
-                    description = config.description,
-                    baseUrl = config.baseUrl,
-                    language = config.lang,
-                    sourceFile = extensionFile.absolutePath
+                    lang = config.lang,
+                    sourceUrl = config.baseUrl,
+                    isActive = true,
+                    isSystem = false,
+                    filePath = extensionFile.absolutePath
                 )
-                extensionDao.insertExtension(extensionInfo)
+                extensionDao.insertExtension(extension)
                 
                 Result.success(source)
             } catch (e: Exception) {
@@ -181,7 +184,7 @@ class ExtensionManager(
     /**
      * Get extension info from database
      */
-    fun getExtensionInfo(): Flow<List<ExtensionInfo>> {
+    fun getExtensionInfo(): Flow<List<Extension>> {
         return extensionDao.getAllExtensions()
     }
     
@@ -215,13 +218,15 @@ class ExtensionManager(
     private suspend fun updateExtensionDatabase(sources: Map<String, ExtensionSource>) {
         try {
             val extensions = sources.values.map { source ->
-                ExtensionInfo(
+                Extension(
                     id = source.id,
                     name = source.name,
                     version = source.version,
-                    baseUrl = source.baseUrl,
-                    language = source.lang,
-                    sourceFile = File(extensionsDir, "${source.id}.json").absolutePath
+                    lang = source.lang,
+                    sourceUrl = source.baseUrl,
+                    isActive = true,
+                    isSystem = false,
+                    filePath = File(extensionsDir, "${source.id}.json").absolutePath
                 )
             }
             extensionDao.insertExtensions(extensions)
@@ -235,6 +240,9 @@ class ExtensionManager(
      */
     suspend fun createExampleExtensions() {
         withContext(ioDispatcher) {
+            val extensionFile = File(extensionsDir, "royalroad.json")
+            if (extensionFile.exists()) return@withContext
+
             // Create example RoyalRoad extension
             val royalRoadConfig = ExtensionConfig(
                 id = "royalroad",
@@ -248,20 +256,20 @@ class ExtensionManager(
                     search = SearchSelectors(
                         novelList = ".fiction-list .fiction-list-item",
                         novelTitle = ".fiction-title a",
-                        novelAuthor = ".author",
-                        novelCover = ".fiction-cover img",
+                        novelAuthor = ".fiction-author a",
+                        novelCover = "img",
                         novelUrl = ".fiction-title a"
                     ),
                     novel = NovelSelectors(
-                        title = ".fic-title h1",
-                        author = ".fic-title h4 a",
-                        description = ".description .hidden-content",
-                        cover = ".fic-header .cover-art img",
-                        status = ".fic-stats .list-unstyled li:contains('Status') span",
-                        genres = ".fic-tags .label",
+                        title = ".ont-weight-bold",
+                        author = "a[href^='/author/']",
+                        description = ".description",
+                        cover = ".port-img-container img",
+                        status = ".fiction-info .label",
+                        genres = ".fiction-info .tags a",
                         chapterList = "#chapters .chapter-row",
-                        chapterTitle = ".chapter-row td:first-child a",
-                        chapterUrl = ".chapter-row td:first-child a"
+                        chapterTitle = "a",
+                        chapterUrl = "a"
                     ),
                     chapter = ChapterSelectors(
                         content = ".chapter-content"
@@ -274,8 +282,8 @@ class ExtensionManager(
                 )
             )
             
-            val royalRoadJson = gson.toJson(royalRoadConfig)
-            installExtension(royalRoadJson)
+            // Install RoyalRoad extension
+            installExtension(gson.toJson(royalRoadConfig))
         }
     }
 } 

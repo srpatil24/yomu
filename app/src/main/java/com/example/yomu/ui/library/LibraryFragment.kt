@@ -10,21 +10,18 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.example.yomu.databinding.FragmentLibraryBinding
-import com.example.yomu.di.ServiceLocator
 import com.example.yomu.ui.library.adapter.LibraryAdapter
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class LibraryFragment : Fragment() {
 
     private var _binding: FragmentLibraryBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: LibraryViewModel by viewModels {
-        LibraryViewModel.Factory(
-            ServiceLocator.provideNovelRepository(requireContext())
-        )
-    }
+    private val viewModel: LibraryViewModel by viewModels()
 
     private lateinit var adapter: LibraryAdapter
 
@@ -43,19 +40,6 @@ class LibraryFragment : Fragment() {
         setupRecyclerView()
         setupSwipeRefresh()
         observeViewModel()
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // Ensure example extensions are available so search & scrape can work without manual install.
-        // This runs in a background coroutine so it won't block UI.
-        lifecycleScope.launch {
-            try {
-                ServiceLocator.provideExtensionManager(requireContext()).createExampleExtensions()
-            } catch (e: Exception) {
-                // Ignored – examples might already exist
-            }
-        }
     }
 
     private fun setupRecyclerView() {
@@ -84,7 +68,7 @@ class LibraryFragment : Fragment() {
 
     private fun observeViewModel() {
         lifecycleScope.launch {
-            viewModel.novels.collectLatest { novels ->
+            viewModel.libraryNovels.collectLatest { novels ->
                 adapter.submitList(novels)
                 binding.emptyView.isVisible = novels.isEmpty()
             }

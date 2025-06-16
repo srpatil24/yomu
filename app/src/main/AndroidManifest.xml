@@ -58,7 +58,7 @@
         <activity
             android:name=".ui.novel.NovelDetailActivity"
             android:exported="false"
-            android:theme="@style/Theme.Yomu" />
+            android:theme="@style/Theme.Yomu.NoActionBar" />
             
         <!-- Extension Search Activity -->
         <activity

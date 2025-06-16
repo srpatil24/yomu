@@ -3,11 +3,14 @@ package com.example.yomu.extensions
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.extensions.models.ExtensionConfig
-import com.example.yomu.network.HttpClient
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.io.IOException
 import java.util.*
 
 /**
@@ -15,7 +18,7 @@ import java.util.*
  */
 class JsonExtensionSource(
     private val config: ExtensionConfig,
-    private val httpClient: HttpClient
+    private val httpClient: OkHttpClient
 ) : ExtensionSource {
     
     override val id: String = config.id
@@ -25,8 +28,6 @@ class JsonExtensionSource(
     override val version: String = config.version
     
     override suspend fun searchNovels(query: String, page: Int): List<Novel> {
-        delay(config.settings.searchDelay)
-        
         val searchUrl = config.urls.search
             .replace("{query}", query)
             .replace("{page}", page.toString())
@@ -59,8 +60,6 @@ class JsonExtensionSource(
     }
     
     override suspend fun getNovelDetails(novelUrl: String): Novel {
-        delay(config.settings.delayBetweenRequests)
-        
         val html = httpClient.get(novelUrl)
         val document = Jsoup.parse(html)
         val selectors = config.selectors.novel
@@ -96,13 +95,7 @@ class JsonExtensionSource(
     }
     
     override suspend fun getChapterList(novelUrl: String): List<Chapter> {
-        delay(config.settings.delayBetweenRequests)
-        
-        val chapterListUrl = if (config.urls.chapterList.isNotEmpty()) {
-            config.urls.chapterList.replace("{novel_url}", novelUrl)
-        } else novelUrl
-        
-        val html = httpClient.get(chapterListUrl)
+        val html = httpClient.get(novelUrl)
         val document = Jsoup.parse(html)
         val selectors = config.selectors.novel
         
@@ -130,8 +123,6 @@ class JsonExtensionSource(
     }
     
     override suspend fun getChapterContent(chapterUrl: String): String {
-        delay(config.settings.delayBetweenRequests)
-        
         val html = httpClient.get(chapterUrl)
         val document = Jsoup.parse(html)
         
@@ -141,8 +132,6 @@ class JsonExtensionSource(
     
     override suspend fun getPopularNovels(page: Int): List<Novel> {
         if (config.urls.popular.isEmpty()) return emptyList()
-        
-        delay(config.settings.delayBetweenRequests)
         
         val popularUrl = config.urls.popular.replace("{page}", page.toString())
         val fullUrl = resolveUrl(popularUrl)
@@ -174,8 +163,6 @@ class JsonExtensionSource(
     
     override suspend fun getLatestNovels(page: Int): List<Novel> {
         if (config.urls.latest.isEmpty()) return emptyList()
-        
-        delay(config.settings.delayBetweenRequests)
         
         val latestUrl = config.urls.latest.replace("{page}", page.toString())
         val fullUrl = resolveUrl(latestUrl)
@@ -241,5 +228,19 @@ class JsonExtensionSource(
         return this.attr("data-src").takeIf { it.isNotBlank() } ?: // RoyalRoad lazy load
             this.attr("data-lazy-src").takeIf { it.isNotBlank() } ?: // common alt attribute
             this.attr("src")
+    }
+}
+
+suspend fun OkHttpClient.get(url: String): String = withContext(Dispatchers.IO) {
+    val request = Request.Builder().url(url).get().build()
+    try {
+        val response = newCall(request).execute()
+        if (response.isSuccessful) {
+            response.body?.string() ?: ""
+        } else {
+            throw IOException("HTTP ${response.code}: ${response.message}")
+        }
+    } catch (e: IOException) {
+        throw e
     }
 }

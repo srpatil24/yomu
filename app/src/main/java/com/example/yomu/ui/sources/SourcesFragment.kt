@@ -11,20 +11,19 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.yomu.databinding.FragmentSourcesBinding
-import com.example.yomu.di.ServiceLocator
+import dagger.hilt.android.AndroidEntryPoint
 import com.example.yomu.ui.sources.adapter.ExtensionAdapter
-import com.example.yomu.data.entities.ExtensionInfo
+import com.example.yomu.data.entities.Extension
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class SourcesFragment : Fragment() {
 
     private var _binding: FragmentSourcesBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: SourcesViewModel by viewModels {
-        SourcesViewModel.Factory(ServiceLocator.provideExtensionManager(requireContext()))
-    }
+    private val viewModel: SourcesViewModel by viewModels()
 
     private lateinit var adapter: ExtensionAdapter
 
@@ -62,7 +61,7 @@ class SourcesFragment : Fragment() {
         }
     }
 
-    private fun openSearch(extension: ExtensionInfo) {
+    private fun openSearch(extension: Extension) {
         val context = requireContext()
         val intent = Intent(context, com.example.yomu.ui.search.ExtensionSearchActivity::class.java).apply {
             putExtra(com.example.yomu.ui.search.ExtensionSearchActivity.EXTRA_EXTENSION_ID, extension.id)

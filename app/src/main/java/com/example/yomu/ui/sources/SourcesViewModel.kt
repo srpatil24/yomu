@@ -1,43 +1,28 @@
 package com.example.yomu.ui.sources
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.yomu.data.entities.ExtensionInfo
+import com.example.yomu.data.entities.Extension
 import com.example.yomu.extensions.ExtensionManager
-import kotlinx.coroutines.flow.MutableStateFlow
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class SourcesViewModel(
+@HiltViewModel
+class SourcesViewModel @Inject constructor(
     private val extensionManager: ExtensionManager
 ) : ViewModel() {
 
-    private val _extensions = MutableStateFlow<List<ExtensionInfo>>(emptyList())
-    val extensions: StateFlow<List<ExtensionInfo>> = _extensions.asStateFlow()
+    val extensions: StateFlow<List<Extension>> =
+        extensionManager.getExtensionInfo()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    init {
+    fun toggleEnabled(extension: Extension) {
         viewModelScope.launch {
-            extensionManager.getExtensionInfo().collect { list ->
-                _extensions.value = list
-            }
-        }
-    }
-
-    fun toggleEnabled(extension: ExtensionInfo) {
-        viewModelScope.launch {
-            extensionManager.toggleExtensionStatus(extension.id, !extension.isEnabled)
-        }
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    class Factory(private val extensionManager: ExtensionManager) : ViewModelProvider.Factory {
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            if (modelClass.isAssignableFrom(SourcesViewModel::class.java)) {
-                return SourcesViewModel(extensionManager) as T
-            }
-            throw IllegalArgumentException("Unknown ViewModel class")
+            extensionManager.toggleExtensionStatus(extension.id, !extension.isActive)
         }
     }
 } 

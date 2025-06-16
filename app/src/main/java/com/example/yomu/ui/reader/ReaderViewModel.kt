@@ -1,16 +1,18 @@
 package com.example.yomu.ui.reader
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.data.entities.ReadingHistory
 import com.example.yomu.repository.NovelRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class NavigationState(
     val hasPrevious: Boolean = false,
@@ -20,37 +22,46 @@ data class NavigationState(
     val progressText: String = ""
 )
 
-class ReaderViewModel(
-    private val repository: NovelRepository
+@HiltViewModel
+class ReaderViewModel @Inject constructor(
+    private val novelRepository: NovelRepository,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    private val novelId: String = savedStateHandle.get<String>(ReaderActivity.EXTRA_NOVEL_ID)!!
+    private val chapterId: String = savedStateHandle.get<String>(ReaderActivity.EXTRA_CHAPTER_ID)!!
+
     private val _currentChapter = MutableStateFlow<Chapter?>(null)
-    val currentChapter: StateFlow<Chapter?> = _currentChapter.asStateFlow()
+    val currentChapter = _currentChapter.asStateFlow()
 
     private val _novel = MutableStateFlow<Novel?>(null)
-    val novel: StateFlow<Novel?> = _novel.asStateFlow()
+    val novel: StateFlow<Novel?> = _novel
 
     private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    val isLoading = _isLoading.asStateFlow()
 
     private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
+    val error = _error.asStateFlow()
 
     private val _navigationState = MutableStateFlow(NavigationState())
-    val navigationState: StateFlow<NavigationState> = _navigationState.asStateFlow()
+    val navigationState = _navigationState.asStateFlow()
 
     private var allChapters: List<Chapter> = emptyList()
     private var currentChapterIndex: Int = 0
     private var readingStartTime: Long = 0
 
-    fun loadChapter(novelId: String, chapterId: String) {
+    init {
+        loadNovelAndChapter()
+    }
+
+    private fun loadNovelAndChapter() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
 
             try {
                 // Load novel
-                val novel = repository.getNovelByIdOnce(novelId)
+                val novel = novelRepository.getNovelByIdOnce(novelId)
                 if (novel == null) {
                     _error.value = "Novel not found"
                     return@launch
@@ -58,7 +69,7 @@ class ReaderViewModel(
                 _novel.value = novel
 
                 // Load all chapters for navigation
-                repository.getChaptersByNovelId(novelId).collect { chapters ->
+                novelRepository.getChaptersByNovelId(novelId).collect { chapters ->
                     allChapters = chapters.sortedBy { it.chapterNumber }
                     
                     // Find current chapter
@@ -92,10 +103,10 @@ class ReaderViewModel(
     private suspend fun loadChapterContent(chapter: Chapter) {
         try {
             val novel = _novel.value ?: return
-            val content = repository.getChapterContent(chapter.url, novel.sourceId)
+            val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
             
             if (content.isNotEmpty()) {
-                repository.updateChapterContent(chapter.id, content)
+                novelRepository.updateChapterContent(chapter.id, content)
                 _currentChapter.value = chapter.copy(content = content)
             } else {
                 _error.value = "Failed to load chapter content"
@@ -145,7 +156,7 @@ class ReaderViewModel(
         val currentChapter = _currentChapter.value ?: return
         
         viewModelScope.launch {
-            repository.updateScrollPosition(currentChapter.id, scrollY)
+            novelRepository.updateScrollPosition(currentChapter.id, scrollY)
         }
         
         // Update progress in navigation state
@@ -165,7 +176,7 @@ class ReaderViewModel(
         
         viewModelScope.launch {
             // Update novel's last read chapter
-            repository.updateReadingProgress(novel.id, chapter.chapterNumber)
+            novelRepository.updateReadingProgress(novel.id, chapter.chapterNumber)
             
             // Save detailed reading history
             val readingTime = System.currentTimeMillis() - readingStartTime
@@ -179,7 +190,7 @@ class ReaderViewModel(
                 timestamp = System.currentTimeMillis()
             )
             
-            repository.insertReadingHistory(history)
+            novelRepository.insertReadingHistory(history)
         }
     }
 
@@ -189,7 +200,7 @@ class ReaderViewModel(
         viewModelScope.launch {
             // Update novel's last read timestamp
             val novel = _novel.value ?: return@launch
-            repository.updateReadingProgress(novel.id, chapter.chapterNumber)
+            novelRepository.updateReadingProgress(novel.id, chapter.chapterNumber)
         }
     }
 
@@ -211,15 +222,5 @@ class ReaderViewModel(
 
     fun clearError() {
         _error.value = null
-    }
-
-    class Factory(private val repository: NovelRepository) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            if (modelClass.isAssignableFrom(ReaderViewModel::class.java)) {
-                return ReaderViewModel(repository) as T
-            }
-            throw IllegalArgumentException("Unknown ViewModel class")
-        }
     }
 } 

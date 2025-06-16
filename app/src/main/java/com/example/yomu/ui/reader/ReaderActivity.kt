@@ -14,16 +14,15 @@ import com.example.yomu.R
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.databinding.ActivityReaderBinding
 import com.google.android.material.snackbar.Snackbar
-import com.example.yomu.di.ServiceLocator
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class ReaderActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReaderBinding
     
-    private val viewModel: ReaderViewModel by viewModels { 
-        ReaderViewModel.Factory(ServiceLocator.provideNovelRepository(this))
-    }
+    private val viewModel: ReaderViewModel by viewModels()
 
     companion object {
         const val EXTRA_NOVEL_ID = "extra_novel_id"
@@ -38,16 +37,6 @@ class ReaderActivity : AppCompatActivity() {
         setupUI()
         setupClickListeners()
         observeViewModel()
-        
-        // Load chapter
-        val novelId = intent.getStringExtra(EXTRA_NOVEL_ID)
-        val chapterId = intent.getStringExtra(EXTRA_CHAPTER_ID)
-        
-        if (novelId != null && chapterId != null) {
-            viewModel.loadChapter(novelId, chapterId)
-        } else {
-            finish()
-        }
     }
 
     private fun setupUI() {

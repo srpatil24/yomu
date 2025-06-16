@@ -1,23 +1,31 @@
 package com.example.yomu.ui.search
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.entities.Novel
+import com.example.yomu.extensions.ExtensionManager
 import com.example.yomu.extensions.ExtensionSource
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import javax.inject.Inject
 
-class ExtensionSearchViewModel(
-    private val source: ExtensionSource,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+@HiltViewModel
+class ExtensionSearchViewModel @Inject constructor(
+    private val extensionManager: ExtensionManager,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val source: ExtensionSource
+
+    init {
+        val extensionId = savedStateHandle.get<String>("extra_extension_id")
+            ?: throw IllegalArgumentException("Missing extension_id")
+        source = extensionManager.getExtensionSource(extensionId)
+            ?: throw IllegalStateException("Extension not found: $extensionId")
+    }
 
     private val _novels = MutableStateFlow<List<Novel>>(emptyList())
     val novels: StateFlow<List<Novel>> = _novels
@@ -28,85 +36,57 @@ class ExtensionSearchViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
-    private val lock = Mutex()
     private var currentPage = 1
+    private var currentQuery = ""
     private var isLastPage = false
-    private var currentQuery: String = ""
-
-    init {
-        loadPopular()
-    }
-
-    fun loadPopular() {
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                currentPage = 1
-                currentQuery = ""
-                isLastPage = false
-                val list = withContext(ioDispatcher) { source.getPopularNovels(currentPage) }
-                _novels.value = list
-            } catch (e: Exception) {
-                _error.value = e.message ?: "Unknown error"
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
+    private var isSearching = false
 
     fun search(query: String) {
-        if (query.isBlank()) return
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                currentPage = 1
-                isLastPage = false
-                currentQuery = query.trim()
-                val list = withContext(ioDispatcher) { source.searchNovels(currentQuery, currentPage) }
-                _novels.value = list
-            } catch (e: Exception) {
-                _error.value = e.message ?: "Search failed"
-            } finally {
-                _isLoading.value = false
-            }
-        }
+        currentQuery = query
+        currentPage = 1
+        isLastPage = false
+        isSearching = true
+        _novels.value = emptyList()
+        loadNextPage()
+    }
+
+    fun loadPopularNovels() {
+        currentQuery = ""
+        currentPage = 1
+        isLastPage = false
+        isSearching = false
+        _novels.value = emptyList()
+        loadNextPage()
     }
 
     fun loadNextPage() {
-        if (isLastPage || _isLoading.value) return
+        if (_isLoading.value || isLastPage) return
+        if (isSearching && currentQuery.isEmpty()) return
+
+        _isLoading.value = true
         viewModelScope.launch {
-            lock.withLock {
-                val nextPage = currentPage + 1
-                _isLoading.value = true
-                try {
-                    val newItems = withContext(ioDispatcher) {
-                        if (currentQuery.isBlank()) {
-                            source.getPopularNovels(nextPage)
-                        } else {
-                            source.searchNovels(currentQuery, nextPage)
-                        }
-                    }
-                    if (newItems.isEmpty()) {
-                        isLastPage = true
-                    } else {
-                        currentPage = nextPage
-                        _novels.value = _novels.value + newItems
-                    }
-                } catch (e: Exception) {
-                    _error.value = e.message
-                } finally {
-                    _isLoading.value = false
+            try {
+                val newNovels = if (isSearching) {
+                    source.searchNovels(currentQuery, currentPage)
+                } else {
+                    source.getPopularNovels(currentPage)
                 }
+                
+                if (newNovels.isEmpty()) {
+                    isLastPage = true
+                } else {
+                    _novels.value = _novels.value + newNovels
+                    currentPage++
+                }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "An error occurred"
+            } finally {
+                _isLoading.value = false
             }
         }
     }
 
-    fun clearError() { _error.value = null }
-
-    class Factory(private val source: ExtensionSource) : ViewModelProvider.Factory {
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            @Suppress("UNCHECKED_CAST")
-            return ExtensionSearchViewModel(source) as T
-        }
+    fun clearError() {
+        _error.value = null
     }
 } 

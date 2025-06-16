@@ -1,17 +1,19 @@
 package com.example.yomu.ui.novel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.repository.NovelRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class NovelDetailViewModel(
+@HiltViewModel
+class NovelDetailViewModel @Inject constructor(
     private val novelRepository: NovelRepository
 ) : ViewModel() {
     
@@ -45,7 +47,9 @@ class NovelDetailViewModel(
                         // Load chapters
                         loadChapters(novelId)
                     } else {
-                        _error.value = "Novel not found"
+                        // This case can happen if the novel is not in the library yet.
+                        // We should use the initial novel data passed to the activity.
+                        // The activity now calls this, but we should also handle the case where the novel is passed directly.
                     }
                     _isLoading.value = false
                 }
@@ -54,6 +58,13 @@ class NovelDetailViewModel(
                 _error.value = e.message ?: "An error occurred"
             }
         }
+    }
+    
+    // This method is called from the activity with the novel from the intent.
+    // It allows the UI to show initial data while we check the database.
+    fun setInitialNovel(novel: Novel) {
+        _novel.value = novel
+        loadNovelDetails(novel.id)
     }
     
     private fun loadChapters(novelId: String) {
@@ -76,10 +87,8 @@ class NovelDetailViewModel(
                 val newBookmarkStatus = !_isBookmarked.value
                 
                 if (newBookmarkStatus) {
-                    // Add to library - this will fetch full details and chapters
                     novelRepository.addNovelToLibrary(currentNovel)
                 } else {
-                    // Remove from library
                     novelRepository.updateBookmarkStatus(currentNovel.id, false)
                 }
                 
@@ -95,11 +104,9 @@ class NovelDetailViewModel(
             try {
                 val novel = _novel.value ?: return@launch
                 
-                // Get chapter content from extension
                 val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
                 
                 if (content.isNotEmpty()) {
-                    // Update chapter with content
                     novelRepository.updateChapterContent(chapter.id, content)
                 }
             } catch (e: Exception) {
@@ -124,15 +131,5 @@ class NovelDetailViewModel(
     
     fun clearError() {
         _error.value = null
-    }
-    
-    class Factory(private val novelRepository: NovelRepository) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            if (modelClass.isAssignableFrom(NovelDetailViewModel::class.java)) {
-                return NovelDetailViewModel(novelRepository) as T
-            }
-            throw IllegalArgumentException("Unknown ViewModel class")
-        }
     }
 } 

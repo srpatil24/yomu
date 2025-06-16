@@ -5,33 +5,37 @@ import android.util.Log
 import androidx.work.*
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
-import com.example.yomu.di.ServiceLocator
 import com.example.yomu.repository.NovelRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 
-class ChapterDownloadWorker(
-    context: Context,
-    params: WorkerParameters
-) : CoroutineWorker(context, params) {
-
-    private val repository: NovelRepository = ServiceLocator.provideNovelRepository(context)
+@HiltWorker
+class ChapterDownloadWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted workerParams: WorkerParameters,
+    private val novelRepository: NovelRepository
+) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val novelId = inputData.getString(KEY_NOVEL_ID) ?: return@withContext Result.failure()
         val chapterIds = inputData.getStringArray(KEY_CHAPTER_IDS) ?: return@withContext Result.failure()
         
         try {
-            val novel = repository.getNovelByIdOnce(novelId) ?: return@withContext Result.failure()
+            val novel = novelRepository.getNovelByIdOnce(novelId) ?: return@withContext Result.failure()
             
             var successCount = 0
             for (chapterId in chapterIds) {
                 try {
-                    val chapter = repository.getChapterById(chapterId)
+                    val chapter = novelRepository.getChapterById(chapterId)
                     if (chapter != null && chapter.content.isEmpty()) {
-                        val content = repository.getChapterContent(chapter.url, novel.sourceId)
+                        val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
                         if (content.isNotEmpty()) {
-                            repository.updateChapterContent(chapter.id, content)
+                            novelRepository.updateChapterContent(chapter.id, content)
                             successCount++
                             
                             // Update progress

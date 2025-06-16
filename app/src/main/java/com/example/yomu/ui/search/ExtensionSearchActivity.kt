@@ -1,5 +1,6 @@
 package com.example.yomu.ui.search
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -11,22 +12,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.databinding.ActivityExtensionSearchBinding
-import com.example.yomu.di.ServiceLocator
+import com.example.yomu.ui.novel.NovelDetailActivity
 import com.example.yomu.ui.search.adapter.SearchNovelAdapter
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class ExtensionSearchActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityExtensionSearchBinding
 
-    private val viewModel: ExtensionSearchViewModel by viewModels {
-        val extensionId = intent.getStringExtra(EXTRA_EXTENSION_ID)
-            ?: throw IllegalArgumentException("Missing extension_id")
-        val extensionManager = ServiceLocator.provideExtensionManager(this)
-        val source = extensionManager.getExtensionSource(extensionId)
-            ?: throw IllegalStateException("Extension not found: $extensionId")
-        ExtensionSearchViewModel.Factory(source)
-    }
+    private val viewModel: ExtensionSearchViewModel by viewModels()
 
     private lateinit var adapter: SearchNovelAdapter
 
@@ -39,6 +35,8 @@ class ExtensionSearchActivity : AppCompatActivity() {
         setupRecyclerView()
         setupSearchView()
         observeViewModel()
+
+        viewModel.loadPopularNovels()
     }
 
     private fun setupToolbar() {
@@ -51,8 +49,10 @@ class ExtensionSearchActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         val spanCount = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) 3 else 5
         adapter = SearchNovelAdapter { novel ->
-            // TODO: Open NovelDetailActivity once implemented with extension search flow
-            Toast.makeText(this, novel.title, Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, NovelDetailActivity::class.java).apply {
+                putExtra(NovelDetailActivity.EXTRA_NOVEL, novel)
+            }
+            startActivity(intent)
         }
         val layoutManager = GridLayoutManager(this, spanCount)
         binding.recyclerView.layoutManager = layoutManager
