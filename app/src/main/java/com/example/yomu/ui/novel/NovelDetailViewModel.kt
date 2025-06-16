@@ -47,20 +47,30 @@ class NovelDetailViewModel @Inject constructor(
         if (dbNovel != null) {
             _novel.value = dbNovel
             _isBookmarked.value = dbNovel.isBookmarked
-            
-            // Load chapters
             loadChapters(novelId)
         } else {
             // Use initial novel data for scraping
             val novel = initialNovel ?: return@launch
             val scraped = novelRepository.getNovelDetails(novel.url, novel.sourceId)
             val chapters = novelRepository.getChapterList(novel.url, novel.sourceId)
-            if (scraped != null) {
-                novelRepository.insertNovel(scraped.copy(isBookmarked = false))
-                if (chapters.isNotEmpty()) novelRepository.insertChapters(chapters)
-                _novel.value = scraped
+            
+            // Preserve initial data while adding scraped details
+            val updatedNovel = scraped?.copy(
+                title = novel.title,  // Keep original title
+                author = scraped.author.ifEmpty { novel.author }, // Keep original author if scraped is empty
+                coverUrl = scraped.coverUrl.ifEmpty { novel.coverUrl }, // Keep original cover if scraped is empty
+                description = scraped.description,
+                status = scraped.status,
+                genres = scraped.genres,
+                isBookmarked = false
+            ) ?: novel
+
+            novelRepository.insertNovel(updatedNovel)
+            if (chapters.isNotEmpty()) {
+                novelRepository.insertChapters(chapters)
                 _chapters.value = chapters
             }
+            _novel.value = updatedNovel
         }
         _isLoading.value = false
     }
