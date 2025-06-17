@@ -65,7 +65,9 @@ data class NovelSelectors(
     @SerializedName("chapter_url")
     val chapterUrl: String,
     @SerializedName("chapter_date")
-    val chapterDate: String = ""
+    val chapterDate: String = "",
+    @SerializedName("chapter_list_next_page")
+    val chapterListNextPage: String = ""
 )
 
 /**

@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
 import com.example.yomu.databinding.ActivityRepositoriesBinding
 import com.example.yomu.extensions.ExtensionManager
 import com.example.yomu.ui.sources.adapter.ExtensionAdapter
@@ -56,6 +57,23 @@ class RepositoriesActivity : AppCompatActivity() {
         )
         binding.repoRecycler.layoutManager = LinearLayoutManager(this)
         binding.repoRecycler.adapter = adapter
+
+        // Swipe to delete extension
+        val touchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+            override fun onMove(recyclerView: androidx.recyclerview.widget.RecyclerView, viewHolder: androidx.recyclerview.widget.RecyclerView.ViewHolder, target: androidx.recyclerview.widget.RecyclerView.ViewHolder): Boolean = false
+
+            override fun onSwiped(viewHolder: androidx.recyclerview.widget.RecyclerView.ViewHolder, direction: Int) {
+                val position = viewHolder.bindingAdapterPosition
+                val ext = adapter.currentList.getOrNull(position)
+                if (ext != null) {
+                    lifecycleScope.launch {
+                        extensionManager.uninstallExtension(ext.id)
+                        Toast.makeText(this@RepositoriesActivity, "Extension removed", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        })
+        touchHelper.attachToRecyclerView(binding.repoRecycler)
     }
 
     private fun setupButtons() {

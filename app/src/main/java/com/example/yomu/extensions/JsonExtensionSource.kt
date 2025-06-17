@@ -4,6 +4,7 @@ import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.extensions.models.ExtensionConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -126,25 +127,47 @@ class JsonExtensionSource(
         
         val novelId = generateNovelId(novelUrl)
         val chapters = mutableListOf<Chapter>()
+        var currentUrl = novelUrl
+        var hasNextPage = true
         
-        document.select(selectors.chapterList).forEachIndexed { index, element ->
-            val chapterTitle = element.selectFirst(selectors.chapterTitle)?.text() ?: ""
-            val chapterUrl = element.selectFirst(selectors.chapterUrl)?.attr("href") ?: ""
+        while (hasNextPage) {
+            val pageHtml = if (currentUrl == novelUrl) html else httpClient.get(currentUrl)
+            val pageDoc = if (currentUrl == novelUrl) document else Jsoup.parse(pageHtml)
             
-            if (chapterUrl.isNotEmpty()) {
-                chapters.add(
-                    Chapter(
-                        id = generateChapterId(novelId, index + 1),
-                        novelId = novelId,
-                        chapterNumber = index + 1,
-                        title = chapterTitle,
-                        url = resolveUrl(chapterUrl)
-                    )
-                )
+            // Get all chapter blocks and take only the first link from each
+            pageDoc.select(selectors.chapterList).forEach { element ->
+                // Get the first link in the chapter block
+                val firstLink = element.selectFirst("a")
+                if (firstLink != null) {
+                    val chapterTitle = firstLink.text()
+                    val chapterUrl = firstLink.attr("href")
+                    
+                    if (chapterUrl.isNotEmpty()) {
+                        chapters.add(
+                            Chapter(
+                                id = generateChapterId(novelId, chapters.size + 1),
+                                novelId = novelId,
+                                chapterNumber = chapters.size + 1,
+                                title = chapterTitle,
+                                url = resolveUrl(chapterUrl)
+                            )
+                        )
+                    }
+                }
+            }
+            
+            // Get the next page URL directly from the .next button
+            val nextPageElement = pageDoc.selectFirst(".next a")
+            hasNextPage = nextPageElement != null
+            if (hasNextPage) {
+                val nextUrl = nextPageElement!!.attr("href")
+                currentUrl = resolveUrl(nextUrl)
+                // Add delay between requests
+                delay(config.settings.delayBetweenRequests)
             }
         }
         
-        return chapters
+        return chapters // No need to reverse since chapters are already in order
     }
     
     override suspend fun getChapterContent(chapterUrl: String): String {
