@@ -130,17 +130,18 @@ class JsonExtensionSource(
         var currentUrl = novelUrl
         var hasNextPage = true
         
+        // Check if this is a paginated source by looking for .next on the first page
+        val isPaginated = document.selectFirst(".next") != null
+        
         while (hasNextPage) {
             val pageHtml = if (currentUrl == novelUrl) html else httpClient.get(currentUrl)
             val pageDoc = if (currentUrl == novelUrl) document else Jsoup.parse(pageHtml)
             
-            // Get all chapter blocks and take only the first link from each
-            pageDoc.select(selectors.chapterList).forEach { element ->
-                // Get the first link in the chapter block
-                val firstLink = element.selectFirst("a")
-                if (firstLink != null) {
-                    val chapterTitle = firstLink.text()
-                    val chapterUrl = firstLink.attr("href")
+            if (isPaginated) {
+                // For paginated sources (like NovelFull), get all chapter links
+                pageDoc.select("${selectors.chapterList} a").forEach { element ->
+                    val chapterTitle = element.text()
+                    val chapterUrl = element.attr("href")
                     
                     if (chapterUrl.isNotEmpty()) {
                         chapters.add(
@@ -152,6 +153,27 @@ class JsonExtensionSource(
                                 url = resolveUrl(chapterUrl)
                             )
                         )
+                    }
+                }
+            } else {
+                // For non-paginated sources (like RoyalRoad), get only first link from each chapter block
+                pageDoc.select(selectors.chapterList).forEach { element ->
+                    val firstLink = element.selectFirst("a")
+                    if (firstLink != null) {
+                        val chapterTitle = firstLink.text()
+                        val chapterUrl = firstLink.attr("href")
+                        
+                        if (chapterUrl.isNotEmpty()) {
+                            chapters.add(
+                                Chapter(
+                                    id = generateChapterId(novelId, chapters.size + 1),
+                                    novelId = novelId,
+                                    chapterNumber = chapters.size + 1,
+                                    title = chapterTitle,
+                                    url = resolveUrl(chapterUrl)
+                                )
+                            )
+                        }
                     }
                 }
             }
