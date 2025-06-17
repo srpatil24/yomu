@@ -1,0 +1,78 @@
+package com.example.yomu.ui.reader
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import com.example.yomu.R
+import com.example.yomu.data.entities.Chapter
+import com.example.yomu.utils.ReaderThemeUtil
+
+class ReaderPagerFragment : Fragment() {
+    companion object {
+        private const val ARG_CHAPTER_ID = "chapter_id"
+        private const val ARG_CHAPTER_TITLE = "chapter_title"
+        private const val ARG_CHAPTER_CONTENT = "chapter_content"
+        private const val ARG_SCROLL_POSITION = "scroll_position"
+
+        fun newInstance(chapter: Chapter): ReaderPagerFragment {
+            val fragment = ReaderPagerFragment()
+            val args = Bundle().apply {
+                putString(ARG_CHAPTER_ID, chapter.id)
+                putString(ARG_CHAPTER_TITLE, chapter.title)
+                putString(ARG_CHAPTER_CONTENT, chapter.content)
+                putInt(ARG_SCROLL_POSITION, chapter.scrollPosition)
+            }
+            fragment.arguments = args
+            return fragment
+        }
+    }
+
+    private var chapterId: String? = null
+    private var chapterTitle: String? = null
+    private var chapterContent: String? = null
+    private var scrollPosition: Int = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        arguments?.let {
+            chapterId = it.getString(ARG_CHAPTER_ID)
+            chapterTitle = it.getString(ARG_CHAPTER_TITLE)
+            chapterContent = it.getString(ARG_CHAPTER_CONTENT)
+            scrollPosition = it.getInt(ARG_SCROLL_POSITION, 0)
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View? {
+        val view = inflater.inflate(R.layout.fragment_reader_pager, container, false)
+        val titleView = view.findViewById<TextView>(R.id.chapterTitle)
+        val contentView = view.findViewById<WebView>(R.id.chapterContent)
+
+        titleView.text = chapterTitle ?: ""
+        
+        // Configure WebView
+        contentView.settings.apply {
+            javaScriptEnabled = false
+            builtInZoomControls = true
+            displayZoomControls = false
+            useWideViewPort = false
+        }
+
+        // Apply HTML content with CSS styling
+        chapterContent?.let { content ->
+            ReaderThemeUtil.applyStyledHtml(contentView, content)
+        }
+
+        // Restore scroll position after layout
+        contentView.post {
+            contentView.scrollTo(0, scrollPosition)
+        }
+
+        return view
+    }
+} 

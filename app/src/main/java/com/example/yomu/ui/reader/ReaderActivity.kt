@@ -16,12 +16,19 @@ import com.example.yomu.databinding.ActivityReaderBinding
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import androidx.viewpager2.widget.ViewPager2
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.viewpager2.adapter.FragmentStateAdapter
 
 @AndroidEntryPoint
 class ReaderActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReaderBinding
-    
+    private lateinit var pagerAdapter: ChapterPagerAdapter
+    private var chapters: List<Chapter> = emptyList()
+    private var initialChapterIndex: Int = 0
+
     private val viewModel: ReaderViewModel by viewModels()
 
     companion object {
@@ -43,30 +50,27 @@ class ReaderActivity : AppCompatActivity() {
         // Hide system UI for immersive reading
         supportActionBar?.hide()
         
-        // Setup scroll listener for progress tracking
-        binding.contentScrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
-            val contentHeight = binding.chapterContent.height
-            val scrollViewHeight = binding.contentScrollView.height
-            
-            if (contentHeight > scrollViewHeight) {
-                val progress = (scrollY.toDouble() / (contentHeight - scrollViewHeight)) * 100
-                viewModel.updateScrollPosition(scrollY, progress.toInt())
+        // Setup ViewPager2
+        pagerAdapter = ChapterPagerAdapter(this)
+        binding.chapterViewPager.adapter = pagerAdapter
+        binding.chapterViewPager.offscreenPageLimit = 1
+        binding.chapterViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                super.onPageSelected(position)
+                viewModel.onPageSelected(position)
             }
-        }
+        })
     }
 
     private fun setupClickListeners() {
         binding.previousChapterButton.setOnClickListener {
-            viewModel.navigatePreviousChapter()
+            val prev = binding.chapterViewPager.currentItem - 1
+            if (prev >= 0) binding.chapterViewPager.currentItem = prev
         }
         
         binding.nextChapterButton.setOnClickListener {
-            viewModel.navigateNextChapter()
-        }
-        
-        // Toggle controls on content tap
-        binding.chapterContent.setOnClickListener {
-            toggleReaderControls()
+            val next = binding.chapterViewPager.currentItem + 1
+            if (next < chapters.size) binding.chapterViewPager.currentItem = next
         }
     }
 
@@ -74,8 +78,14 @@ class ReaderActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.currentChapter.collect { chapter ->
-                        chapter?.let { updateContent(it) }
+                    viewModel.chapterList.collect { chapterList ->
+                        chapters = chapterList
+                        pagerAdapter.setChapters(chapters)
+                        // Set initial page if needed
+                        if (chapters.isNotEmpty()) {
+                            val idx = viewModel.getCurrentChapterIndex()
+                            binding.chapterViewPager.setCurrentItem(idx, false)
+                        }
                     }
                 }
                 
@@ -102,38 +112,6 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
             }
-        }
-    }
-
-    private fun updateContent(chapter: Chapter) {
-        binding.apply {
-            chapterTitle.text = chapter.title
-            chapterContent.text = chapter.content.ifEmpty { "Loading content..." }
-            
-            // Restore scroll position if available
-            chapter.scrollPosition?.let { scrollPos ->
-                binding.contentScrollView.post {
-                    binding.contentScrollView.scrollTo(0, scrollPos)
-                }
-            }
-        }
-    }
-
-    private fun toggleReaderControls() {
-        val isVisible = binding.previousChapterButton.visibility == View.VISIBLE
-        
-        val visibility = if (isVisible) View.GONE else View.VISIBLE
-        binding.previousChapterButton.visibility = visibility
-        binding.nextChapterButton.visibility = visibility
-        binding.chapterProgress.visibility = visibility
-        
-        // Auto-hide after 3 seconds
-        if (!isVisible) {
-            binding.root.postDelayed({
-                binding.previousChapterButton.visibility = View.GONE
-                binding.nextChapterButton.visibility = View.GONE
-                binding.chapterProgress.visibility = View.GONE
-            }, 3000)
         }
     }
 
@@ -167,11 +145,23 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun shareChapter() {
-        val chapter = viewModel.currentChapter.value ?: return
+        val idx = binding.chapterViewPager.currentItem
+        val chapter = chapters.getOrNull(idx) ?: return
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "${chapter.title}\n\n${chapter.content}")
         }
         startActivity(Intent.createChooser(shareIntent, "Share Chapter"))
+    }
+
+    inner class ChapterPagerAdapter(fa: FragmentActivity) : FragmentStateAdapter(fa) {
+        private var chapters: List<Chapter> = emptyList()
+        override fun getItemCount(): Int = chapters.size
+        override fun createFragment(position: Int): Fragment =
+            ReaderPagerFragment.newInstance(chapters[position])
+        fun setChapters(newChapters: List<Chapter>) {
+            chapters = newChapters
+            notifyDataSetChanged()
+        }
     }
 } 

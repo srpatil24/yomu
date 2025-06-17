@@ -8,51 +8,27 @@
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        android:fitsSystemWindows="true">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:theme="@style/ThemeOverlay.Material3.ActionBar"
             app:layout_scrollFlags="scroll|enterAlways" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <ScrollView
-        android:id="@+id/contentScrollView"
+    <!-- ViewPager2 for chapter swiping -->
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/chapterViewPager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:id="@+id/chapterTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceHeadline6"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnSurface"
-                android:layout_marginBottom="16dp"
-                tools:text="Chapter 1: The Beginning" />
-
-            <TextView
-                android:id="@+id/chapterContent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceBody1"
-                android:textColor="?attr/colorOnSurface"
-                android:lineSpacingExtra="4dp"
-                android:textSize="16sp"
-                tools:text="Chapter content goes here. This is where the actual story text will be displayed..." />
-
-        </LinearLayout>
-
-    </ScrollView>
+        android:layout_marginBottom="120dp"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        android:background="?attr/colorSurface" />
 
     <!-- Bottom navigation controls -->
     <LinearLayout
@@ -86,7 +62,7 @@
                 android:layout_marginStart="16dp"
                 android:valueFrom="0.0"
                 android:valueTo="1.0"
-                android:value="0.33"
+                android:value="0.3"
                 android:stepSize="0.1" />
 
         </LinearLayout>

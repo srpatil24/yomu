@@ -46,6 +46,9 @@ class ReaderViewModel @Inject constructor(
     private val _navigationState = MutableStateFlow(NavigationState())
     val navigationState = _navigationState.asStateFlow()
 
+    private val _chapterList = MutableStateFlow<List<Chapter>>(emptyList())
+    val chapterList: StateFlow<List<Chapter>> = _chapterList
+
     private var allChapters: List<Chapter> = emptyList()
     private var currentChapterIndex: Int = 0
     private var readingStartTime: Long = 0
@@ -71,26 +74,23 @@ class ReaderViewModel @Inject constructor(
                 // Load all chapters for navigation
                 novelRepository.getChaptersByNovelId(novelId).collect { chapters ->
                     allChapters = chapters.sortedBy { it.chapterNumber }
-                    
+                    _chapterList.value = allChapters
                     // Find current chapter
                     val chapterIndex = allChapters.indexOfFirst { it.id == chapterId }
                     if (chapterIndex >= 0) {
                         currentChapterIndex = chapterIndex
                         val chapter = allChapters[chapterIndex]
-                        
                         // Load chapter content if empty
                         if (chapter.content.isEmpty()) {
                             loadChapterContent(chapter)
                         } else {
                             _currentChapter.value = chapter
                         }
-                        
                         updateNavigationState()
                         recordReadingSession(chapter)
                     } else {
                         _error.value = "Chapter not found"
                     }
-                    
                     _isLoading.value = false
                 }
             } catch (e: Exception) {
@@ -222,5 +222,23 @@ class ReaderViewModel @Inject constructor(
 
     fun clearError() {
         _error.value = null
+    }
+
+    fun getCurrentChapterIndex(): Int = currentChapterIndex
+
+    fun onPageSelected(position: Int) {
+        if (position in allChapters.indices) {
+            currentChapterIndex = position
+            val chapter = allChapters[position]
+            viewModelScope.launch {
+                if (chapter.content.isEmpty()) {
+                    loadChapterContent(chapter)
+                } else {
+                    _currentChapter.value = chapter
+                }
+                updateNavigationState()
+                recordReadingSession(chapter)
+            }
+        }
     }
 } 
