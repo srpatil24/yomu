@@ -103,13 +103,18 @@ class ReaderViewModel @Inject constructor(
     private suspend fun loadChapterContent(chapter: Chapter) {
         try {
             val novel = _novel.value ?: return
-            val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
-            
-            if (content.isNotEmpty()) {
-                novelRepository.updateChapterContent(chapter.id, content)
-                _currentChapter.value = chapter.copy(content = content)
+            // Only load content if it's empty
+            if (chapter.content.isEmpty()) {
+                val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
+                
+                if (content.isNotEmpty()) {
+                    novelRepository.updateChapterContent(chapter.id, content)
+                    _currentChapter.value = chapter.copy(content = content)
+                } else {
+                    _error.value = "Failed to load chapter content"
+                }
             } else {
-                _error.value = "Failed to load chapter content"
+                _currentChapter.value = chapter
             }
         } catch (e: Exception) {
             _error.value = e.message ?: "Failed to load chapter content"
@@ -231,11 +236,9 @@ class ReaderViewModel @Inject constructor(
             currentChapterIndex = position
             val chapter = allChapters[position]
             viewModelScope.launch {
-                if (chapter.content.isEmpty()) {
-                    loadChapterContent(chapter)
-                } else {
-                    _currentChapter.value = chapter
-                }
+                _isLoading.value = true
+                loadChapterContent(chapter)
+                _isLoading.value = false
                 updateNavigationState()
                 recordReadingSession(chapter)
             }

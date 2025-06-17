@@ -7,9 +7,12 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import com.example.yomu.R
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.utils.ReaderThemeUtil
+import kotlinx.coroutines.launch
 
 class ReaderPagerFragment : Fragment() {
     companion object {
@@ -35,6 +38,8 @@ class ReaderPagerFragment : Fragment() {
     private var chapterTitle: String? = null
     private var chapterContent: String? = null
     private var scrollPosition: Int = 0
+    private var contentView: WebView? = null
+    private val viewModel: ReaderViewModel by activityViewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,28 +56,48 @@ class ReaderPagerFragment : Fragment() {
     ): View? {
         val view = inflater.inflate(R.layout.fragment_reader_pager, container, false)
         val titleView = view.findViewById<TextView>(R.id.chapterTitle)
-        val contentView = view.findViewById<WebView>(R.id.chapterContent)
+        contentView = view.findViewById(R.id.chapterContent)
 
         titleView.text = chapterTitle ?: ""
         
         // Configure WebView
-        contentView.settings.apply {
+        contentView?.settings?.apply {
             javaScriptEnabled = false
             builtInZoomControls = true
             displayZoomControls = false
             useWideViewPort = false
         }
 
-        // Apply HTML content with CSS styling
+        // Apply initial content if available
         chapterContent?.let { content ->
-            ReaderThemeUtil.applyStyledHtml(contentView, content)
+            if (content.isNotEmpty()) {
+                contentView?.let { webView ->
+                    ReaderThemeUtil.applyStyledHtml(webView, content)
+                }
+            }
+        }
+
+        // Observe current chapter content changes
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.currentChapter.collect { chapter ->
+                if (chapter != null && chapter.id == chapterId && chapter.content.isNotEmpty()) {
+                    contentView?.let { webView ->
+                        ReaderThemeUtil.applyStyledHtml(webView, chapter.content)
+                    }
+                }
+            }
         }
 
         // Restore scroll position after layout
-        contentView.post {
-            contentView.scrollTo(0, scrollPosition)
+        contentView?.post {
+            contentView?.scrollTo(0, scrollPosition)
         }
 
         return view
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        contentView = null
     }
 } 
