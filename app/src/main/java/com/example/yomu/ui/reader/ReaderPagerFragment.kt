@@ -7,7 +7,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
-import android.widget.TextView
 import androidx.core.view.GestureDetectorCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -67,17 +66,22 @@ class ReaderPagerFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
         val view = inflater.inflate(R.layout.fragment_reader_pager, container, false)
-        val titleView = view.findViewById<TextView>(R.id.chapterTitle)
         contentView = view.findViewById(R.id.chapterContent)
 
-        titleView.text = chapterTitle ?: ""
-        
+        // Prepare initial HTML with chapter title embedded
+        fun buildHtmlWithTitle(bodyHtml: String): String {
+            val safeTitle = chapterTitle ?: ""
+            return "<h2>" + safeTitle + "</h2>" + bodyHtml
+        }
+
         // Configure WebView
         contentView?.settings?.apply {
             javaScriptEnabled = false
             builtInZoomControls = true
             displayZoomControls = false
             useWideViewPort = false
+            loadWithOverviewMode = true
+            setSupportZoom(true)
         }
 
         // Setup touch listener for immersive mode toggle
@@ -89,7 +93,7 @@ class ReaderPagerFragment : Fragment() {
         chapterContent?.let { content ->
             if (content.isNotEmpty()) {
                 contentView?.let { webView ->
-                    ReaderThemeUtil.applyStyledHtml(webView, content)
+                    ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(content))
                 }
             }
         }
@@ -99,7 +103,7 @@ class ReaderPagerFragment : Fragment() {
             viewModel.currentChapter.collect { chapter ->
                 if (chapter != null && chapter.id == chapterId && chapter.content.isNotEmpty()) {
                     contentView?.let { webView ->
-                        ReaderThemeUtil.applyStyledHtml(webView, chapter.content)
+                        ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(chapter.content))
                     }
                 }
             }

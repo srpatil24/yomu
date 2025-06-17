@@ -24,6 +24,8 @@ import androidx.viewpager2.widget.ViewPager2
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import android.util.Log
+import androidx.recyclerview.widget.RecyclerView
 
 @AndroidEntryPoint
 class ReaderActivity : AppCompatActivity() {
@@ -31,7 +33,7 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var binding: ActivityReaderBinding
     private lateinit var pagerAdapter: ChapterPagerAdapter
     private var chapters: List<Chapter> = emptyList()
-    private var initialChapterIndex: Int = 0
+    private var initialChapterId: String? = null
     private var isImmersiveMode = false
     private lateinit var windowInsetsController: WindowInsetsControllerCompat
 
@@ -46,6 +48,9 @@ class ReaderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityReaderBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Get initial chapter ID
+        initialChapterId = intent.getStringExtra(EXTRA_CHAPTER_ID)
 
         // Setup window insets controller
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -64,6 +69,21 @@ class ReaderActivity : AppCompatActivity() {
         pagerAdapter = ChapterPagerAdapter(this)
         binding.chapterViewPager.adapter = pagerAdapter
         binding.chapterViewPager.offscreenPageLimit = 1
+
+        // Make ViewPager2 less sensitive to horizontal swipes
+        try {
+            val recyclerViewField = ViewPager2::class.java.getDeclaredField("mRecyclerView")
+            recyclerViewField.isAccessible = true
+            val recyclerView = recyclerViewField.get(binding.chapterViewPager) as RecyclerView
+
+            val touchSlopField = RecyclerView::class.java.getDeclaredField("mTouchSlop")
+            touchSlopField.isAccessible = true
+            val touchSlop = touchSlopField.get(recyclerView) as Int
+            touchSlopField.set(recyclerView, touchSlop * 3) // Make it 3 times less sensitive
+        } catch (e: Exception) {
+            Log.e("ReaderActivity", "Failed to adjust ViewPager2 sensitivity", e)
+        }
+
         binding.chapterViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
@@ -118,10 +138,12 @@ class ReaderActivity : AppCompatActivity() {
                     viewModel.chapterList.collect { chapterList ->
                         chapters = chapterList
                         pagerAdapter.setChapters(chapters)
-                        // Set initial page if needed
+                        // Set initial page based on chapter ID
                         if (chapters.isNotEmpty()) {
-                            val idx = viewModel.getCurrentChapterIndex()
-                            binding.chapterViewPager.setCurrentItem(idx, false)
+                            val initialIndex = chapters.indexOfFirst { it.id == initialChapterId }
+                            if (initialIndex != -1) {
+                                binding.chapterViewPager.setCurrentItem(initialIndex, false)
+                            }
                         }
                     }
                 }
