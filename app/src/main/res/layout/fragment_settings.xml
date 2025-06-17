@@ -52,6 +52,14 @@
             android:layout_marginTop="8dp"
             android:text="@string/settings_reset_default_css" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/openRepositoriesButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/title_repositories" />
+
     </LinearLayout>
 
 </ScrollView> 

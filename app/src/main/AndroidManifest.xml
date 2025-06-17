@@ -66,6 +66,12 @@
             android:exported="false"
             android:theme="@style/Theme.Yomu.NoActionBar" />
             
+        <!-- Repositories Activity -->
+        <activity
+            android:name=".ui.repositories.RepositoriesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+            
     </application>
 
 </manifest>
