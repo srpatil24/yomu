@@ -5,8 +5,12 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -28,6 +32,8 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var pagerAdapter: ChapterPagerAdapter
     private var chapters: List<Chapter> = emptyList()
     private var initialChapterIndex: Int = 0
+    private var isImmersiveMode = false
+    private lateinit var windowInsetsController: WindowInsetsControllerCompat
 
     private val viewModel: ReaderViewModel by viewModels()
 
@@ -40,6 +46,10 @@ class ReaderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityReaderBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Setup window insets controller
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        windowInsetsController = WindowInsetsControllerCompat(window, binding.root)
 
         setupUI()
         setupClickListeners()
@@ -71,6 +81,33 @@ class ReaderActivity : AppCompatActivity() {
         binding.nextChapterButton.setOnClickListener {
             val next = binding.chapterViewPager.currentItem + 1
             if (next < chapters.size) binding.chapterViewPager.currentItem = next
+        }
+
+        binding.decreaseFontButton.setOnClickListener {
+            // TODO: Implement font size decrease
+        }
+
+        binding.increaseFontButton.setOnClickListener {
+            // TODO: Implement font size increase
+        }
+    }
+
+    fun toggleImmersiveMode() {
+        isImmersiveMode = !isImmersiveMode
+        
+        if (isImmersiveMode) {
+            // Hide system bars and UI controls
+            windowInsetsController.apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+            binding.appBarLayout.visibility = View.GONE
+            binding.bottomControls.visibility = View.GONE
+        } else {
+            // Show system bars and UI controls
+            windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
+            binding.appBarLayout.visibility = View.VISIBLE
+            binding.bottomControls.visibility = View.VISIBLE
         }
     }
 

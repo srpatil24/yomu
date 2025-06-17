@@ -46,8 +46,10 @@
     <!-- Reader -->
     <string name="reader_loading">Loading content…</string>
     <string name="reader_chapter_of">Chapter %1$d of %2$d</string>
-    <string name="reader_previous_chapter">Previous chapter</string>
-    <string name="reader_next_chapter">Next chapter</string>
+    <string name="reader_previous_chapter">Previous</string>
+    <string name="reader_next_chapter">Next</string>
+    <string name="reader_decrease_font">Decrease font size</string>
+    <string name="reader_increase_font">Increase font size</string>
     
     <!-- Settings -->
     <string name="settings_reader">Reader</string>

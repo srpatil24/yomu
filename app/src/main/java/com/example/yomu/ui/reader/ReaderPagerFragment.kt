@@ -1,11 +1,14 @@
 package com.example.yomu.ui.reader
 
 import android.os.Bundle
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.TextView
+import androidx.core.view.GestureDetectorCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -40,6 +43,7 @@ class ReaderPagerFragment : Fragment() {
     private var scrollPosition: Int = 0
     private var contentView: WebView? = null
     private val viewModel: ReaderViewModel by activityViewModels()
+    private lateinit var gestureDetector: GestureDetectorCompat
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +53,14 @@ class ReaderPagerFragment : Fragment() {
             chapterContent = it.getString(ARG_CHAPTER_CONTENT)
             scrollPosition = it.getInt(ARG_SCROLL_POSITION, 0)
         }
+
+        // Initialize gesture detector
+        gestureDetector = GestureDetectorCompat(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                (activity as? ReaderActivity)?.toggleImmersiveMode()
+                return true
+            }
+        })
     }
 
     override fun onCreateView(
@@ -66,6 +78,11 @@ class ReaderPagerFragment : Fragment() {
             builtInZoomControls = true
             displayZoomControls = false
             useWideViewPort = false
+        }
+
+        // Setup touch listener for immersive mode toggle
+        contentView?.setOnTouchListener { v, event ->
+            gestureDetector.onTouchEvent(event) || v.onTouchEvent(event)
         }
 
         // Apply initial content if available

@@ -4,9 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     tools:context=".ui.reader.ReaderActivity">
 
+    <!-- Header AppBar -->
     <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
@@ -21,7 +24,7 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- ViewPager2 for chapter swiping -->
+    <!-- Main Content -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/chapterViewPager"
         android:layout_width="match_parent"
@@ -30,89 +33,93 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         android:background="?attr/colorSurface" />
 
-    <!-- Bottom navigation controls -->
-    <LinearLayout
+    <!-- Bottom Controls -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/bottomControls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:orientation="vertical"
-        android:background="?attr/colorSurface"
-        android:elevation="8dp">
+        app:cardElevation="8dp">
 
-        <!-- Reading settings -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:gravity="center_vertical">
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <!-- Font Size Controls -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Font Size"
-                android:textAppearance="?attr/textAppearanceBody2"
-                android:textColor="?attr/colorOnSurface" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <com.google.android.material.slider.Slider
-                android:id="@+id/fontSizeSlider"
-                android:layout_width="0dp"
+                <ImageButton
+                    android:id="@+id/decreaseFontButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/reader_decrease_font"
+                    android:src="@drawable/ic_text_decrease" />
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/fontSizeSlider"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:value="0.3"
+                    android:valueFrom="0.0"
+                    android:valueTo="1.0"
+                    android:stepSize="0.1" />
+
+                <ImageButton
+                    android:id="@+id/increaseFontButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/reader_increase_font"
+                    android:src="@drawable/ic_text_increase" />
+            </LinearLayout>
+
+            <!-- Navigation Controls -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="16dp"
-                android:valueFrom="0.0"
-                android:valueTo="1.0"
-                android:value="0.3"
-                android:stepSize="0.1" />
-
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?attr/colorOutlineVariant" />
-
-        <!-- Chapter navigation -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:gravity="center_vertical">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/previousChapterButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/reader_previous_chapter"
-                app:icon="@drawable/ic_chevron_left_24" />
-
-            <TextView
-                android:id="@+id/chapterProgress"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBody2"
-                android:textColor="?attr/colorOnSurface"
-                tools:text="Chapter 1 of 120" />
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/nextChapterButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/reader_next_chapter"
-                app:icon="@drawable/ic_chevron_right_24"
-                app:iconGravity="end" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/previousChapterButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/reader_previous_chapter"
+                    app:icon="@drawable/ic_chevron_left_24" />
 
+                <TextView
+                    android:id="@+id/chapterProgress"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textAppearance="?attr/textAppearanceBody2"
+                    android:textColor="?attr/colorOnSurface"
+                    tools:text="Chapter 1 of 120" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/nextChapterButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/reader_next_chapter"
+                    app:icon="@drawable/ic_chevron_right_24"
+                    app:iconGravity="end" />
+            </LinearLayout>
         </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
-    </LinearLayout>
-
+    <!-- Loading Progress -->
     <ProgressBar
         android:id="@+id/progressBar"
         android:layout_width="wrap_content"
