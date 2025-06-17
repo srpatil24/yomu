@@ -85,4 +85,10 @@
     <string name="add_to_library">Add to Library</string>
     <string name="summary">Summary</string>
     <string name="remove_from_library">Remove from Library</string>
+
+    <!-- Custom CSS Settings -->
+    <string name="settings_custom_css_description">Custom CSS for reader. Paste your CSS below. Leave empty to use the default style.</string>
+    <string name="settings_custom_css_hint">Enter custom CSS…</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_reset_default_css">Reset to Default CSS</string>
 </resources>

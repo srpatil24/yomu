@@ -4,26 +4,47 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import com.example.yomu.R
+import com.example.yomu.databinding.FragmentSettingsBinding
+import com.example.yomu.utils.ReaderThemeUtil
 
 class SettingsFragment : Fragment() {
+
+    private var _binding: FragmentSettingsBinding? = null
+    private val binding get() = _binding!!
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        // Inflate a simple TextView-based layout.
-        val root = inflater.inflate(android.R.layout.simple_list_item_1, container, false)
+    ): View {
+        _binding = FragmentSettingsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
-        (root.findViewById<View>(android.R.id.text1) as? android.widget.TextView)?.apply {
-            text = "⚙️ App settings will live here.\n\n(Placeholder screen is working.)"
-            textSize = 18f
-            gravity = android.view.Gravity.CENTER
-            setPadding(32, 64, 32, 32)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        // Load existing CSS if any
+        val existingCss = ReaderThemeUtil.getCustomCss(requireContext())
+        binding.editCustomCss.setText(existingCss)
+
+        binding.saveCssButton.setOnClickListener {
+            val css = binding.editCustomCss.text?.toString() ?: ""
+            ReaderThemeUtil.saveCustomCss(requireContext(), css)
+            Toast.makeText(requireContext(), "Custom CSS saved", Toast.LENGTH_SHORT).show()
         }
 
-        return root
+        binding.resetCssButton.setOnClickListener {
+            ReaderThemeUtil.saveCustomCss(requireContext(), "")
+            binding.editCustomCss.setText("")
+            Toast.makeText(requireContext(), "Reverted to default CSS", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 } 

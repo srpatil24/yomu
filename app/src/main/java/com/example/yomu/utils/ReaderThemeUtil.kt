@@ -22,12 +22,40 @@ object ReaderThemeUtil {
         </html>
     """
 
+    // SharedPreferences keys
+    private const val PREF_NAME = "yomu_settings"
+    private const val KEY_CUSTOM_CSS = "custom_css"
+
     fun loadDefaultCss(context: Context): String {
         return context.assets.open(DEFAULT_CSS_PATH).use { inputStream ->
             BufferedReader(InputStreamReader(inputStream)).use { reader ->
                 reader.readText()
             }
         }
+    }
+
+    /**
+     * Retrieve the user-defined custom CSS (if any). Returns an empty string if not set.
+     */
+    fun getCustomCss(context: Context): String {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_CUSTOM_CSS, "") ?: ""
+    }
+
+    /**
+     * Save (or clear) the custom CSS.
+     */
+    fun saveCustomCss(context: Context, css: String) {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_CUSTOM_CSS, css.trim()).apply()
+    }
+
+    /**
+     * Returns the CSS that should be applied: custom if available, fallback to default.
+     */
+    fun getEffectiveCss(context: Context): String {
+        val custom = getCustomCss(context)
+        return if (custom.isNotBlank()) custom else loadDefaultCss(context)
     }
 
     fun applyStyledHtml(webView: WebView, html: String, css: String? = null) {

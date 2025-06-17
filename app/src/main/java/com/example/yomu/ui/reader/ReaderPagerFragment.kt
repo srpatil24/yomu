@@ -93,7 +93,8 @@ class ReaderPagerFragment : Fragment() {
         chapterContent?.let { content ->
             if (content.isNotEmpty()) {
                 contentView?.let { webView ->
-                    ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(content))
+                    val css = ReaderThemeUtil.getEffectiveCss(requireContext())
+                    ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(content), css)
                 }
             }
         }
@@ -103,7 +104,8 @@ class ReaderPagerFragment : Fragment() {
             viewModel.currentChapter.collect { chapter ->
                 if (chapter != null && chapter.id == chapterId && chapter.content.isNotEmpty()) {
                     contentView?.let { webView ->
-                        ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(chapter.content))
+                        val css = ReaderThemeUtil.getEffectiveCss(requireContext())
+                        ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(chapter.content), css)
                     }
                 }
             }
