@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.yomu.R
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.databinding.ItemChapterBinding
 
@@ -42,7 +43,16 @@ class ChapterListAdapter(
         fun bind(chapter: Chapter) {
             binding.apply {
                 chapterTitle.text = chapter.title
-                chapterMetadata.text = if (chapter.isDownloaded) "Downloaded" else ""
+                chapterDownloadIcon.setImageResource(
+                    if (chapter.isDownloaded) R.drawable.ic_downloaded_24 else R.drawable.ic_download_24
+                )
+
+                chapterDownloadIcon.setOnClickListener {
+                    // toggle icon locally for now
+                    val newDownloaded = !chapter.isDownloaded
+                    val updated = chapter.copy(isDownloaded = newDownloaded)
+                    submitList(currentList.toMutableList().apply { set(bindingAdapterPosition, updated) })
+                }
             }
         }
     }
