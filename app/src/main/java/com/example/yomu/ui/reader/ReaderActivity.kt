@@ -36,6 +36,7 @@ class ReaderActivity : AppCompatActivity() {
     private var initialChapterId: String? = null
     private var isImmersiveMode = false
     private lateinit var windowInsetsController: WindowInsetsControllerCompat
+    private var hasSetInitialPage = false
 
     private val viewModel: ReaderViewModel by viewModels()
 
@@ -139,11 +140,12 @@ class ReaderActivity : AppCompatActivity() {
                     viewModel.chapterList.collect { chapterList ->
                         chapters = chapterList
                         pagerAdapter.setChapters(chapters)
-                        // Set initial page based on chapter ID
-                        if (chapters.isNotEmpty()) {
+                        // Set initial page only once
+                        if (!hasSetInitialPage && chapters.isNotEmpty()) {
                             val initialIndex = chapters.indexOfFirst { it.id == initialChapterId }
                             if (initialIndex != -1) {
                                 binding.chapterViewPager.setCurrentItem(initialIndex, false)
+                                hasSetInitialPage = true
                             }
                         }
                     }
