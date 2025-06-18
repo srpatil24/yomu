@@ -88,13 +88,28 @@ class NovelDetailViewModel @Inject constructor(
     }
     
     fun toggleBookmark() = viewModelScope.launch {
-        val n = _novel.value ?: return@launch
-        if (_isBookmarked.value) {
-            novelRepository.updateBookmarkStatus(n.id, false)
-            _isBookmarked.value = false
-        } else {                                    // first-time add
-            novelRepository.addNovelToLibrary(n)    // this inserts novel&chapters
-            _isBookmarked.value = true
+        val novel = _novel.value ?: return@launch
+
+        _isLoading.value = true
+        try {
+            if (_isBookmarked.value) {
+                // Remove from library → full cleanup
+                novelRepository.removeFromLibrary(novel.id)
+                _isBookmarked.value = false
+            } else {
+                // Add to library. If chapters already cached we can just flip the flag.
+                if (_chapters.value.isNotEmpty()) {
+                    val updated = novel.copy(isBookmarked = true, dateAdded = System.currentTimeMillis())
+                    novelRepository.updateNovel(updated)
+                } else {
+                    novelRepository.addNovelToLibrary(novel)
+                }
+                _isBookmarked.value = true
+            }
+        } catch (e: Exception) {
+            _error.value = e.message ?: "Bookmark action failed"
+        } finally {
+            _isLoading.value = false
         }
     }
     

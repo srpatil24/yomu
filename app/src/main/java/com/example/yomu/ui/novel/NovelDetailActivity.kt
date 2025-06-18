@@ -110,6 +110,7 @@ class NovelDetailActivity : AppCompatActivity() {
                 launch {
                     viewModel.isLoading.collect { isLoading ->
                         binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+                        binding.bookmarkButton.isEnabled = !isLoading
                     }
                 }
                 launch {
