@@ -55,4 +55,7 @@ interface NovelDao {
     
     @Query("DELETE FROM novels WHERE isBookmarked = 0 AND lastReadTimestamp = 0")
     suspend fun deleteUnreadNovels()
+    
+    @Query("SELECT * FROM novels WHERE url = :novelUrl LIMIT 1")
+    suspend fun getNovelByUrl(novelUrl: String): Novel?
 } 

@@ -43,11 +43,11 @@ class NovelDetailViewModel @Inject constructor(
     
     fun loadNovelDetails(novelId: String) = viewModelScope.launch {
         _isLoading.value = true
-        val dbNovel = novelRepository.getNovelByIdOnce(novelId)
+        val dbNovel = novelRepository.getNovelByIdOnce(novelId) ?: novelRepository.getNovelByUrlOnce(initialNovel?.url ?: "")
         if (dbNovel != null) {
             _novel.value = dbNovel
             _isBookmarked.value = dbNovel.isBookmarked
-            loadChapters(novelId)
+            loadChapters(dbNovel.id)
         } else {
             // Use initial novel data for scraping
             val novel = initialNovel ?: return@launch

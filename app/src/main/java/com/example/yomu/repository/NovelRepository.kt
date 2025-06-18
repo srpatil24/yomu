@@ -209,15 +209,17 @@ class NovelRepository(
 
     suspend fun removeFromLibrary(novelId: String) = withContext(ioDispatcher) {
         try {
-            // Delete chapters first
+            // Delete chapters linked to this novel
             chapterDao.deleteChaptersByNovelId(novelId)
-            
-            // Update novel to remove from library but keep basic info
-            novelDao.updateBookmarkStatus(novelId, false)
-            
+            // Completely remove the novel entry
+            novelDao.deleteNovelById(novelId)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    suspend fun getNovelByUrlOnce(novelUrl: String): Novel? = withContext(ioDispatcher) {
+        novelDao.getNovelByUrl(novelUrl)
     }
 } 

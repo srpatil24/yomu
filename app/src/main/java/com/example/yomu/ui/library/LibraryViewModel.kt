@@ -42,7 +42,7 @@ class LibraryViewModel @Inject constructor(
 
     fun removeFromLibrary(novel: Novel) {
         viewModelScope.launch {
-            novelRepository.updateNovel(novel.copy(isBookmarked = false))
+            novelRepository.removeFromLibrary(novel.id)
         }
     }
 }

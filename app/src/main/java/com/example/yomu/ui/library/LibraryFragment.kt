@@ -1,5 +1,6 @@
 package com.example.yomu.ui.library
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -47,8 +48,10 @@ class LibraryFragment : Fragment() {
         val spanCount = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) 3 else 5
         adapter = LibraryAdapter(
             onNovelClick = { novel ->
-                // TODO: Launch NovelDetailActivity – for now just show a toast so user sees interaction works
-                android.widget.Toast.makeText(requireContext(), novel.title, android.widget.Toast.LENGTH_SHORT).show()
+                val intent = Intent(requireContext(), com.example.yomu.ui.novel.NovelDetailActivity::class.java).apply {
+                    putExtra(com.example.yomu.ui.novel.NovelDetailActivity.EXTRA_NOVEL, novel)
+                }
+                startActivity(intent)
             },
             onNovelLongClick = { novel ->
                 // TODO: show contextual menu – for now remove bookmark
