@@ -19,6 +19,7 @@ import com.example.yomu.data.entities.Novel
 import com.example.yomu.databinding.ActivityNovelDetailBinding
 import com.example.yomu.ui.novel.adapter.ChapterListAdapter
 import com.example.yomu.ui.reader.ReaderActivity
+import com.example.yomu.ui.novel.sheet.ChapterOptionsBottomSheet
 import com.google.android.material.snackbar.Snackbar
 import com.example.yomu.util.getParcelableExtraCompat
 import dagger.hilt.android.AndroidEntryPoint
@@ -77,6 +78,10 @@ class NovelDetailActivity : AppCompatActivity() {
             viewModel.toggleBookmark()
         }
 
+        binding.filterButton.setOnClickListener {
+            ChapterOptionsBottomSheet(viewModel).show(supportFragmentManager, "chapterOptions")
+        }
+
         // Handle description expand/collapse
         binding.novelDescription.setOnClickListener {
             if (binding.novelDescription.maxLines == 3) {
@@ -100,6 +105,7 @@ class NovelDetailActivity : AppCompatActivity() {
                 launch {
                     viewModel.chapters.collect { chapters ->
                         chapterAdapter.submitList(chapters)
+                        binding.chapterCountText.text = "${chapters.size} Chapters"
                     }
                 }
                 launch {

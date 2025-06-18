@@ -35,6 +35,10 @@ class NovelDetailViewModel @Inject constructor(
     // Store initial novel data
     private var initialNovel: Novel? = null
     
+    // Sorting: true = ascending
+    private val _sortAscending = MutableStateFlow(true)
+    val sortAscending = _sortAscending.asStateFlow()
+    
     fun setInitialNovel(novel: Novel) {
         initialNovel = novel
         _novel.value = novel
@@ -79,7 +83,12 @@ class NovelDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 novelRepository.getChaptersByNovelId(novelId).collect { chapterList ->
-                    _chapters.value = chapterList
+                    val sorted = if (_sortAscending.value) {
+                        chapterList.sortedBy { it.chapterNumber }
+                    } else {
+                        chapterList.sortedByDescending { it.chapterNumber }
+                    }
+                    _chapters.value = sorted
                 }
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to load chapters"
@@ -145,5 +154,16 @@ class NovelDetailViewModel @Inject constructor(
     
     fun clearError() {
         _error.value = null
+    }
+    
+    fun toggleSortOrder() {
+        _sortAscending.value = !_sortAscending.value
+        // Re-sort current list
+        val sorted = if (_sortAscending.value) {
+            _chapters.value.sortedBy { it.chapterNumber }
+        } else {
+            _chapters.value.sortedByDescending { it.chapterNumber }
+        }
+        _chapters.value = sorted
     }
 } 
