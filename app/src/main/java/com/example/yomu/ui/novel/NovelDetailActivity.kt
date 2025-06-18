@@ -65,9 +65,10 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
                 startActivity(intent)
             },
-            onChapterDownloadClick = { chapter ->
-                // TODO: Implement chapter download
-            }
+            onDownloadToggle = { chapter ->
+                viewModel.toggleChapterDownload(chapter)
+            },
+            downloadsEnabled = viewModel.isBookmarked.value
         )
         binding.chaptersRecyclerView.adapter = chapterAdapter
         binding.chaptersRecyclerView.layoutManager = LinearLayoutManager(this)
@@ -111,6 +112,8 @@ class NovelDetailActivity : AppCompatActivity() {
                 launch {
                     viewModel.isBookmarked.collect { isBookmarked ->
                         updateBookmarkButton(isBookmarked)
+                        chapterAdapter.downloadsEnabled = isBookmarked
+                        chapterAdapter.notifyDataSetChanged()
                     }
                 }
                 launch {

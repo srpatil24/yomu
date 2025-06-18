@@ -11,7 +11,8 @@ import com.example.yomu.databinding.ItemChapterBinding
 
 class ChapterListAdapter(
     private val onChapterClick: (Chapter) -> Unit,
-    private val onChapterDownloadClick: (Chapter) -> Unit
+    private val onDownloadToggle: (Chapter) -> Unit,
+    var downloadsEnabled: Boolean = false
 ) : ListAdapter<Chapter, ChapterListAdapter.ChapterViewHolder>(ChapterDiffCallback()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChapterViewHolder {
@@ -43,15 +44,16 @@ class ChapterListAdapter(
         fun bind(chapter: Chapter) {
             binding.apply {
                 chapterTitle.text = chapter.title
-                chapterDownloadIcon.setImageResource(
-                    if (chapter.isDownloaded) R.drawable.ic_downloaded_24 else R.drawable.ic_download_24
-                )
-
-                chapterDownloadIcon.setOnClickListener {
-                    // toggle icon locally for now
-                    val newDownloaded = !chapter.isDownloaded
-                    val updated = chapter.copy(isDownloaded = newDownloaded)
-                    submitList(currentList.toMutableList().apply { set(bindingAdapterPosition, updated) })
+                if (downloadsEnabled) {
+                    chapterDownloadIcon.visibility = android.view.View.VISIBLE
+                    chapterDownloadIcon.setImageResource(
+                        if (chapter.isDownloaded) R.drawable.ic_downloaded_24 else R.drawable.ic_download_24
+                    )
+                    chapterDownloadIcon.setOnClickListener {
+                        onDownloadToggle(chapter)
+                    }
+                } else {
+                    chapterDownloadIcon.visibility = android.view.View.GONE
                 }
             }
         }

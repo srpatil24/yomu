@@ -60,4 +60,7 @@ interface ChapterDao {
     
     @Query("DELETE FROM chapters WHERE novelId = :novelId AND isDownloaded = 0")
     suspend fun deleteUndownloadedChapters(novelId: String)
+
+    @Query("UPDATE chapters SET content = :content, isDownloaded = 1, dateDownloaded = :timestamp WHERE id = :chapterId")
+    suspend fun markChapterDownloaded(chapterId: String, content: String, timestamp: Long)
 } 

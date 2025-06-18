@@ -75,11 +75,16 @@ class NovelRepository(
     }
     
     suspend fun updateChapterContent(chapterId: String, content: String) = withContext(ioDispatcher) {
-        chapterDao.updateChapterContent(chapterId, content)
+        val now = System.currentTimeMillis()
+        chapterDao.markChapterDownloaded(chapterId, content, now)
     }
     
     suspend fun updateScrollPosition(chapterId: String, scrollPosition: Int) = withContext(ioDispatcher) {
         chapterDao.updateScrollPosition(chapterId, scrollPosition)
+    }
+    
+    suspend fun removeChapterDownload(chapterId: String) = withContext(ioDispatcher) {
+        chapterDao.removeChapterContent(chapterId)
     }
     
     // Reading history operations

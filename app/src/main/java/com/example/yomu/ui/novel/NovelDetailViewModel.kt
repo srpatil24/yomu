@@ -126,9 +126,9 @@ class NovelDetailViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val novel = _novel.value ?: return@launch
-                
+
                 val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
-                
+
                 if (content.isNotEmpty()) {
                     novelRepository.updateChapterContent(chapter.id, content)
                 }
@@ -165,5 +165,21 @@ class NovelDetailViewModel @Inject constructor(
             _chapters.value.sortedByDescending { it.chapterNumber }
         }
         _chapters.value = sorted
+    }
+    
+    fun toggleChapterDownload(chapter: Chapter) {
+        viewModelScope.launch {
+            try {
+                if (!_isBookmarked.value) return@launch // ignore if not bookmarked
+
+                if (chapter.isDownloaded) {
+                    novelRepository.removeChapterDownload(chapter.id)
+                } else {
+                    downloadChapter(chapter)
+                }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Download toggle failed"
+            }
+        }
     }
 } 
