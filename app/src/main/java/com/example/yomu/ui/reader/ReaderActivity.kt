@@ -53,7 +53,7 @@ class ReaderActivity : AppCompatActivity() {
         initialChapterId = intent.getStringExtra(EXTRA_CHAPTER_ID)
 
         // Setup window insets controller
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         windowInsetsController = WindowInsetsControllerCompat(window, binding.root)
 
         setupUI()
@@ -121,12 +121,13 @@ class ReaderActivity : AppCompatActivity() {
                 hide(WindowInsetsCompat.Type.systemBars())
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
-            binding.appBarLayout.visibility = View.GONE
+            // Top bar stays hidden permanently
+            // Hide bottom controls for distraction-free reading
             binding.bottomControls.visibility = View.GONE
         } else {
             // Show system bars and UI controls
             windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
-            binding.appBarLayout.visibility = View.VISIBLE
+            // Keep top bar hidden to avoid gap; only show bottom controls
             binding.bottomControls.visibility = View.VISIBLE
         }
     }
