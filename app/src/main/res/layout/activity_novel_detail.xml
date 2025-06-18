@@ -72,7 +72,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginTop="16dp">
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="16dp">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -93,14 +94,6 @@
                     tools:text="This is a long description of the novel. It might span multiple lines and give a good idea of what the story is about."/>
 
             </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/chapters"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:layout_marginTop="16dp"/>
 
             <!-- Added chapter header -->
             <View
