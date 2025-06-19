@@ -72,6 +72,18 @@
             android:exported="false"
             android:theme="@style/Theme.Yomu.NoActionBar" />
             
+        <!-- Settings Placeholder Activity -->
+        <activity
+            android:name=".ui.settings.SettingsPlaceholderActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
+        <!-- Appearance Settings Activity -->
+        <activity
+            android:name=".ui.settings.appearance.AppearanceActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
     </application>
 
 </manifest>

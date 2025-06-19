@@ -1,64 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp"
-    tools:context=".ui.settings.SettingsFragment">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="24dp">
 
+        <!-- Big 読 symbol -->
         <TextView
+            android:id="@+id/kanjiLogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/settings_custom_css_description"
-            android:textAppearance="?attr/textAppearanceBody1"
-            android:paddingBottom="8dp" />
+            android:gravity="center"
+            android:text="読"
+            android:textSize="64sp"
+            android:textStyle="bold"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp" />
 
-        <com.google.android.material.textfield.TextInputLayout
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/settings_custom_css_hint">
+            android:layout_height="1dp"
+            android:background="@color/header_background" />
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/editCustomCss"
-                android:layout_width="match_parent"
-                android:layout_height="200dp"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:gravity="top|start"
-                android:overScrollMode="always"
-                android:scrollbars="vertical"
-                android:maxLines="20"
-                android:minLines="6"
-                android:textSize="14sp" />
-        </com.google.android.material.textfield.TextInputLayout>
+        <!-- Settings categories -->
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/saveCssButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/settings_save" />
+        <include
+            android:id="@+id/categoryDownloads"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/resetCssButton"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/settings_reset_default_css" />
+        <include
+            android:id="@+id/categoryBackup"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/openRepositoriesButton"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/title_repositories" />
+        <include
+            android:id="@+id/categoryRepositories"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/categoryCategories"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/categoryStyles"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/categoryAnalytics"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/categoryAppearance"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/categoryAdvanced"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/categoryAbout"
+            layout="@layout/item_settings_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
     </LinearLayout>
 

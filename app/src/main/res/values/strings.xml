@@ -98,4 +98,14 @@
     <string name="repositories_add_repo">Add Repo</string>
     <string name="repositories_add_file">Add File</string>
     <string name="repositories_empty">No extensions installed</string>
+
+    <!-- Settings Categories -->
+    <string name="downloads">Downloads</string>
+    <string name="backup">Backup</string>
+    <string name="categories">Categories</string>
+    <string name="styles">Styles</string>
+    <string name="analytics">Analytics</string>
+    <string name="appearance">Appearance</string>
+    <string name="advanced">Advanced</string>
+    <string name="about">About</string>
 </resources>
