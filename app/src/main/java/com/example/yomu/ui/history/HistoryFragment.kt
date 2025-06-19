@@ -1,31 +1,70 @@
 package com.example.yomu.ui.history
 
+import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.yomu.R
+import com.example.yomu.databinding.FragmentHistoryBinding
+import com.example.yomu.ui.novel.NovelDetailActivity
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class HistoryFragment : Fragment() {
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        // Inflate a built-in simple layout that contains a single TextView.
-        val root = inflater.inflate(android.R.layout.simple_list_item_1, container, false)
+    private var _binding: FragmentHistoryBinding? = null
+    private val binding get() = _binding!!
+    private val viewModel: HistoryViewModel by viewModels()
 
-        // The layout resource "simple_list_item_1" is just a TextView with the id
-        // "android.R.id.text1". Configure it so the user can actually see something.
-        (root.findViewById<View>(android.R.id.text1) as? android.widget.TextView)?.apply {
-            text = "📜 Your reading history will appear here.\n\n(Placeholder screen is working.)"
-            textSize = 18f
-            gravity = android.view.Gravity.CENTER
-            setPadding(32, 64, 32, 32)
+    private lateinit var adapter: HistoryAdapter
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentHistoryBinding.inflate(inflater, container, false)
+        // Fragment contributes its own options menu (Clear history action)
+        setHasOptionsMenu(true)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        adapter = HistoryAdapter(onItemClick = { item ->
+            val intent = Intent(requireContext(), NovelDetailActivity::class.java).apply {
+                putExtra(NovelDetailActivity.EXTRA_NOVEL, item.novel)
+            }
+            startActivity(intent)
+        }, onDeleteClick = { item ->
+            viewModel.deleteEntry(item.novel.id)
+        })
+        binding.historyRecycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.historyRecycler.adapter = adapter
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.items.collectLatest { list ->
+                adapter.submitList(list)
+                binding.historyEmpty.isVisible = list.isEmpty()
+            }
         }
+    }
 
-        return root
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        inflater.inflate(R.menu.menu_history, menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when(item.itemId) {
+            R.id.action_clear_history -> { viewModel.clearAll(); true }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 } 

@@ -69,6 +69,7 @@
     <string name="retry">Retry</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
     
     <!-- Plurals -->
     <plurals name="chapters_count">

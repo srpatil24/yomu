@@ -100,6 +100,14 @@ class NovelRepository(
         readingHistoryDao.getLastReadingSession(novelId)
     }
     
+    suspend fun deleteHistoryByNovelId(novelId: String) = withContext(ioDispatcher) {
+        readingHistoryDao.deleteHistoryByNovelId(novelId)
+    }
+    
+    suspend fun clearAllHistory() = withContext(ioDispatcher) {
+        readingHistoryDao.clearAllHistory()
+    }
+    
     // Extension-based operations
     suspend fun searchNovels(query: String, extensionId: String? = null): List<Novel> = withContext(ioDispatcher) {
         val results = mutableListOf<Novel>()
