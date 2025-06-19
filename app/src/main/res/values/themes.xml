@@ -22,6 +22,9 @@
         <item name="textAppearanceBody2">@style/TextAppearance.Material3.BodyMedium</item>
         <item name="textAppearanceCaption">@style/TextAppearance.Material3.BodySmall</item>
         <!-- Customize your theme here. -->
+        <!-- Custom toolbar style -->
+        <item name="toolbarStyle">@style/Yomu.Toolbar</item>
+        <item name="actionBarStyle">@style/Yomu.ActionBar</item>
     </style>
 
     <!-- Reader theme -->
@@ -70,5 +73,25 @@
         <item name="textAppearanceCaption">@style/TextAppearance.Material3.BodySmall</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+    </style>
+
+    <!-- Toolbar style -->
+    <style name="Yomu.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextAppearance">@style/Yomu.Toolbar.Title</item>
+        <item name="android:background">@color/header_background</item>
+        <item name="android:minHeight">72dp</item>
+    </style>
+
+    <!-- ActionBar style for compatibility -->
+    <style name="Yomu.ActionBar" parent="Widget.AppCompat.Toolbar">
+        <item name="titleTextAppearance">@style/Yomu.Toolbar.Title</item>
+        <item name="android:background">@color/header_background</item>
+        <item name="android:minHeight">72dp</item>
+    </style>
+
+    <!-- Title text appearance -->
+    <style name="Yomu.Toolbar.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">24sp</item>
     </style>
 </resources>

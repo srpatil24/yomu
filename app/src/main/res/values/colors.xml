@@ -4,7 +4,7 @@
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
     <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <color name="teal_700">#018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     
@@ -20,4 +20,10 @@
     <color name="progress_unread">#9E9E9E</color>
     <color name="progress_reading">#2196F3</color>
     <color name="progress_completed">#4CAF50</color>
+    
+    <!-- Header text gray -->
+    <color name="header_text_gray">#666666</color>
+
+    <!-- Header background light gray -->
+    <color name="header_background">#F4F4F4</color>
 </resources>
