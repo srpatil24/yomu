@@ -7,6 +7,8 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.data.entities.Extension
 import com.example.yomu.databinding.ItemExtensionBinding
+import com.bumptech.glide.Glide
+import com.example.yomu.R
 
 class ExtensionAdapter(
     private val onToggleEnabled: (Extension) -> Unit,
@@ -36,6 +38,14 @@ class ExtensionAdapter(
             binding.extensionSwitch.setOnCheckedChangeListener { _, _ ->
                 onToggleEnabled(extension)
             }
+
+            // Try to load favicon from the source URL
+            val faviconUrl = "https://www.google.com/s2/favicons?sz=64&domain=${extension.sourceUrl}"
+            Glide.with(binding.extensionIcon)
+                .load(faviconUrl)
+                .placeholder(R.drawable.ic_settings_24)
+                .error(R.drawable.ic_settings_24)
+                .into(binding.extensionIcon)
 
             // Open search on click anywhere except the switch
             binding.root.setOnClickListener {
