@@ -28,6 +28,15 @@
             android:text="Author" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/statusIcon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginEnd="8dp"
+        android:contentDescription="@null"
+        android:src="@android:drawable/stat_sys_download"
+        android:tint="?attr/colorOnSurface" />
+
     <TextView
         android:id="@+id/chapterNumber"
         android:layout_width="wrap_content"

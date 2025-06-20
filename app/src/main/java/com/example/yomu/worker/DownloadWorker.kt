@@ -41,8 +41,10 @@ class DownloadWorker @AssistedInject constructor(
                 } else ""
                 if (chapterContent.isNotEmpty()) {
                     repository.updateChapterContent(task.chapterId, chapterContent)
+                    // mark success then remove from queue
                     task.status = DownloadTask.STATUS_SUCCESS
                     downloadTaskDao.update(task)
+                    downloadTaskDao.delete(task)
                 } else throw Exception("Empty content")
             } catch (e: Exception) {
                 // Block / error handling

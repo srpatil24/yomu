@@ -24,6 +24,14 @@ class DownloadQueueAdapter : ListAdapter<DownloadTask, DownloadQueueAdapter.Task
             binding.title.text = task.novelTitle
             binding.subtitle.text = task.novelAuthor
             binding.chapterNumber.text = "Ch. ${task.chapterNumber}"
+
+            val iconRes = when (task.status) {
+                com.example.yomu.data.entities.DownloadTask.STATUS_DOWNLOADING -> android.R.drawable.stat_sys_download
+                com.example.yomu.data.entities.DownloadTask.STATUS_PAUSED -> android.R.drawable.stat_sys_warning
+                com.example.yomu.data.entities.DownloadTask.STATUS_FAILED -> android.R.drawable.stat_notify_error
+                else -> android.R.drawable.stat_sys_download_done // queued or success (should disappear soon)
+            }
+            binding.statusIcon.setImageResource(iconRes)
         }
     }
 

@@ -21,6 +21,9 @@ interface DownloadTaskDao {
     @Update
     suspend fun update(task: DownloadTask)
 
+    @Delete
+    suspend fun delete(task: DownloadTask)
+
     @Query("DELETE FROM download_queue WHERE novelId = :novelId")
     suspend fun deleteByNovel(novelId: String)
 

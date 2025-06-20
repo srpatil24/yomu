@@ -228,8 +228,11 @@ class NovelRepository(
 
     suspend fun removeFromLibrary(novelId: String) = withContext(ioDispatcher) {
         try {
-            // Delete downloads queued for this novel
+            // Clear any queued tasks for this novel so UI updates immediately
             downloadTaskDao.deleteByNovel(novelId)
+
+            // Reset downloaded chapters' content & flags
+            chapterDao.clearDownloadsByNovel(novelId)
 
             // Delete chapters linked to this novel
             chapterDao.deleteChaptersByNovelId(novelId)
@@ -270,6 +273,7 @@ class NovelRepository(
 
     suspend fun removeAllChapterDownloads(novelId: String) = withContext(ioDispatcher) {
         downloadTaskDao.deleteByNovel(novelId)
+        chapterDao.clearDownloadsByNovel(novelId)
     }
 
     // Worker scheduling will be implemented in App module entry point with WorkManager
