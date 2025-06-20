@@ -52,6 +52,7 @@ class ReaderViewModel @Inject constructor(
     private var allChapters: List<Chapter> = emptyList()
     private var currentChapterIndex: Int = 0
     private var readingStartTime: Long = 0
+    private var lastScrollPos: Int = 0
 
     init {
         loadNovelAndChapter()
@@ -160,9 +161,7 @@ class ReaderViewModel @Inject constructor(
     fun updateScrollPosition(scrollY: Int, progressPercent: Int) {
         val currentChapter = _currentChapter.value ?: return
         
-        viewModelScope.launch {
-            novelRepository.updateScrollPosition(currentChapter.id, scrollY)
-        }
+        lastScrollPos = scrollY
         
         // Update progress in navigation state
         val updatedState = _navigationState.value.copy(
@@ -179,9 +178,11 @@ class ReaderViewModel @Inject constructor(
         val chapter = _currentChapter.value ?: return
         val novel = _novel.value ?: return
         
+        val scrollPos = lastScrollPos
         viewModelScope.launch {
-            // Update novel's last read chapter
+            // Update novel's last read chapter and scroll position in DB
             novelRepository.updateReadingProgress(novel.id, chapter.chapterNumber)
+            novelRepository.updateScrollPosition(chapter.id, scrollPos)
             
             // Save detailed reading history
             val readingTime = System.currentTimeMillis() - readingStartTime
@@ -189,7 +190,7 @@ class ReaderViewModel @Inject constructor(
                 novelId = novel.id,
                 chapterId = chapter.id,
                 chapterNumber = chapter.chapterNumber,
-                scrollPosition = chapter.scrollPosition ?: 0,
+                scrollPosition = scrollPos,
                 totalProgress = calculateTotalProgress().toFloat(),
                 readingTime = readingTime,
                 timestamp = System.currentTimeMillis()
@@ -201,6 +202,7 @@ class ReaderViewModel @Inject constructor(
 
     private fun recordReadingSession(chapter: Chapter) {
         readingStartTime = System.currentTimeMillis()
+        lastScrollPos = chapter.scrollPosition
         
         viewModelScope.launch {
             // Update novel's last read timestamp

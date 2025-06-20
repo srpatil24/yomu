@@ -235,4 +235,8 @@ class NovelRepository(
     suspend fun getNovelByUrlOnce(novelUrl: String): Novel? = withContext(ioDispatcher) {
         novelDao.getNovelByUrl(novelUrl)
     }
+
+    suspend fun getChapterByNumber(novelId: String, chapterNumber: Int): Chapter? = withContext(ioDispatcher) {
+        chapterDao.getChapterByNumber(novelId, chapterNumber)
+    }
 } 

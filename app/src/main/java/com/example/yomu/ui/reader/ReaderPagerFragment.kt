@@ -116,6 +116,16 @@ class ReaderPagerFragment : Fragment() {
             contentView?.scrollTo(0, scrollPosition)
         }
 
+        // Track scrolling to update progress
+        contentView?.setOnScrollChangeListener { v, _, scrollY, _, _ ->
+            val webView = v as? android.webkit.WebView ?: return@setOnScrollChangeListener
+            val contentHeight = (webView.contentHeight * webView.scale).toInt()
+            val viewHeight = webView.height
+            val maxScroll = (contentHeight - viewHeight).coerceAtLeast(1)
+            val percent = ((scrollY.toFloat() / maxScroll.toFloat()) * 100).toInt().coerceIn(0, 100)
+            viewModel.updateScrollPosition(scrollY, percent)
+        }
+
         return view
     }
 

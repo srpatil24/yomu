@@ -182,4 +182,9 @@ class NovelDetailViewModel @Inject constructor(
             }
         }
     }
+    
+    suspend fun getLastReadChapterId(): String? {
+        val novelId = _novel.value?.id ?: return null
+        return novelRepository.getLastReadingSession(novelId)?.chapterId
+    }
 } 

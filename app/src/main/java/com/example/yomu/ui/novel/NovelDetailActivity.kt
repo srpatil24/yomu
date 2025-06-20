@@ -79,6 +79,24 @@ class NovelDetailActivity : AppCompatActivity() {
             viewModel.toggleBookmark()
         }
 
+        binding.readButton.setOnClickListener {
+            val novel = viewModel.novel.value ?: return@setOnClickListener
+            lifecycleScope.launch {
+                // Fetch last read chapter ID from ViewModel (suspend function)
+                val lastChapterId = viewModel.getLastReadChapterId()
+                val targetChapterId = lastChapterId ?: viewModel.chapters.value.firstOrNull()?.id
+                if (targetChapterId != null) {
+                    val intent = Intent(this@NovelDetailActivity, ReaderActivity::class.java).apply {
+                        putExtra(ReaderActivity.EXTRA_NOVEL_ID, novel.id)
+                        putExtra(ReaderActivity.EXTRA_CHAPTER_ID, targetChapterId)
+                    }
+                    startActivity(intent)
+                } else {
+                    Snackbar.make(binding.root, R.string.label_no_results, Snackbar.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         binding.filterButton.setOnClickListener {
             ChapterOptionsBottomSheet(viewModel).show(supportFragmentManager, "chapterOptions")
         }
