@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="8dp">
 
         <!-- Big 読 symbol -->
         <TextView
@@ -21,12 +21,13 @@
             android:textSize="64sp"
             android:textStyle="bold"
             android:paddingTop="16dp"
-            android:paddingBottom="16dp" />
+            android:paddingBottom="32dp" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@color/header_background" />
+            android:background="@color/header_background"
+            android:layout_marginBottom="24dp" />
 
         <!-- Settings categories -->
 

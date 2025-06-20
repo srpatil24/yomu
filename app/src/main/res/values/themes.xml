@@ -14,6 +14,8 @@
         <!-- Material 3 attributes -->
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/black</item>
+        <item name="android:colorBackground">@color/white</item>
+        <item name="colorOnBackground">@color/black</item>
         <item name="colorOutline">@color/progress_unread</item>
         <item name="colorOutlineVariant">@color/progress_unread</item>
         <!-- Text appearances -->
@@ -24,7 +26,8 @@
         <!-- Customize your theme here. -->
         <!-- Custom toolbar style -->
         <item name="toolbarStyle">@style/Yomu.Toolbar</item>
-        <item name="actionBarStyle">@style/Yomu.ActionBar</item>
+        <item name="actionBarStyle">@style/Widget.Yomu.ActionBar</item>
+        <item name="actionBarTheme">@style/ThemeOverlay.Yomu.ActionBar</item>
     </style>
 
     <!-- Reader theme -->
@@ -64,6 +67,8 @@
         <!-- Material 3 attributes -->
         <item name="colorSurface">@color/white</item>
         <item name="colorOnSurface">@color/black</item>
+        <item name="android:colorBackground">@color/white</item>
+        <item name="colorOnBackground">@color/black</item>
         <item name="colorOutline">@color/progress_unread</item>
         <item name="colorOutlineVariant">@color/progress_unread</item>
         <!-- Text appearances -->
@@ -78,20 +83,32 @@
     <!-- Toolbar style -->
     <style name="Yomu.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="titleTextAppearance">@style/Yomu.Toolbar.Title</item>
-        <item name="android:background">@color/header_background</item>
+        <item name="android:background">?android:attr/colorBackground</item>
+        <item name="titleTextColor">?attr/colorOnBackground</item>
         <item name="android:minHeight">72dp</item>
     </style>
 
-    <!-- ActionBar style for compatibility -->
-    <style name="Yomu.ActionBar" parent="Widget.AppCompat.Toolbar">
-        <item name="titleTextAppearance">@style/Yomu.Toolbar.Title</item>
-        <item name="android:background">@color/header_background</item>
-        <item name="android:minHeight">72dp</item>
+    <!-- ActionBar style -->
+    <style name="Widget.Yomu.ActionBar" parent="Widget.Material3.ActionBar.Solid">
+        <item name="background">?attr/colorPrimary</item>
+        <item name="titleTextStyle">@style/TextAppearance.Yomu.ActionBar.Title</item>
+    </style>
+
+    <!-- ActionBar theme overlay -->
+    <style name="ThemeOverlay.Yomu.ActionBar" parent="ThemeOverlay.Material3.ActionBar">
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="android:textColorPrimary">@color/white</item>
+    </style>
+
+    <!-- ActionBar title text -->
+    <style name="TextAppearance.Yomu.ActionBar.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">20sp</item>
     </style>
 
     <!-- Title text appearance -->
     <style name="Yomu.Toolbar.Title" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
         <item name="android:textSize">24sp</item>
     </style>
 </resources>

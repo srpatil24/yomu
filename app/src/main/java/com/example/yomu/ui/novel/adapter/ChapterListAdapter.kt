@@ -44,16 +44,12 @@ class ChapterListAdapter(
         fun bind(chapter: Chapter) {
             binding.apply {
                 chapterTitle.text = chapter.title
-                if (downloadsEnabled) {
-                    chapterDownloadIcon.visibility = android.view.View.VISIBLE
-                    chapterDownloadIcon.setImageResource(
-                        if (chapter.isDownloaded) R.drawable.ic_downloaded_24 else R.drawable.ic_download_24
-                    )
-                    chapterDownloadIcon.setOnClickListener {
-                        onDownloadToggle(chapter)
-                    }
-                } else {
-                    chapterDownloadIcon.visibility = android.view.View.GONE
+                chapterDownloadIcon.visibility = android.view.View.VISIBLE
+                chapterDownloadIcon.setImageResource(
+                    if (chapter.isDownloaded) R.drawable.ic_downloaded_24 else R.drawable.ic_download_24
+                )
+                chapterDownloadIcon.setOnClickListener {
+                    onDownloadToggle(chapter)
                 }
             }
         }
