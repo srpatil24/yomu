@@ -9,8 +9,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
 
 @HiltViewModel
 class NovelDetailViewModel @Inject constructor(
@@ -38,6 +42,14 @@ class NovelDetailViewModel @Inject constructor(
     // Sorting: true = ascending
     private val _sortAscending = MutableStateFlow(true)
     val sortAscending = _sortAscending.asStateFlow()
+    
+    // Flow of queued chapter IDs for this novel
+    val queuedChapterIds: StateFlow<Set<String>> = novel
+        .flatMapLatest { nv ->
+            if (nv == null) kotlinx.coroutines.flow.flowOf(emptySet<String>())
+            else novelRepository.getQueuedChapterIdsByNovel(nv.id).map { it.toSet() }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
     
     fun setInitialNovel(novel: Novel) {
         initialNovel = novel
@@ -175,7 +187,8 @@ class NovelDetailViewModel @Inject constructor(
                 if (chapter.isDownloaded) {
                     novelRepository.removeChapterDownload(chapter.id)
                 } else {
-                    downloadChapter(chapter)
+                    val novel = _novel.value ?: return@launch
+                    novelRepository.enqueueChaptersForDownload(novel, listOf(chapter))
                 }
             } catch (e: Exception) {
                 _error.value = e.message ?: "Download toggle failed"
@@ -186,5 +199,18 @@ class NovelDetailViewModel @Inject constructor(
     suspend fun getLastReadChapterId(): String? {
         val novelId = _novel.value?.id ?: return null
         return novelRepository.getLastReadingSession(novelId)?.chapterId
+    }
+    
+    // --- Batch download helpers ---
+    suspend fun enqueueDownloadAll() {
+        val novel = _novel.value ?: return
+        val chapters = _chapters.value
+        if (chapters.isEmpty()) return
+        novelRepository.enqueueChaptersForDownload(novel, chapters)
+    }
+
+    suspend fun deleteAllDownloads() {
+        val novel = _novel.value ?: return
+        novelRepository.removeAllChapterDownloads(novel.id)
     }
 } 

@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -148,6 +150,12 @@ class NovelDetailActivity : AppCompatActivity() {
                         }
                     }
                 }
+                launch {
+                    viewModel.queuedChapterIds.collect { queued ->
+                        chapterAdapter.queuedChapterIds = queued
+                        chapterAdapter.notifyDataSetChanged()
+                    }
+                }
             }
         }
     }
@@ -179,6 +187,30 @@ class NovelDetailActivity : AppCompatActivity() {
                 text = getString(R.string.add_to_library)
                 icon = ContextCompat.getDrawable(context, R.drawable.ic_bookmark_border)
             }
+        }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_novel_detail, menu)
+        // Disable actions for non-bookmarked novels
+        if (viewModel.isBookmarked.value.not()) {
+            menu.findItem(R.id.action_download_all).isEnabled = false
+            menu.findItem(R.id.action_delete_all).isEnabled = false
+        }
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_download_all -> {
+                lifecycleScope.launch { viewModel.enqueueDownloadAll() }
+                true
+            }
+            R.id.action_delete_all -> {
+                lifecycleScope.launch { viewModel.deleteAllDownloads() }
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
         }
     }
 

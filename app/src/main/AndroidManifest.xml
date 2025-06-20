@@ -84,6 +84,28 @@
             android:exported="false"
             android:theme="@style/Theme.Yomu.NoActionBar" />
 
+        <!-- Download Queue Activity -->
+        <activity
+            android:name=".ui.download.DownloadQueueActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
+        <!-- Disable the default WorkManager initializer because we provide
+             a custom Configuration via YomuApplication (Hilt-enabled
+             WorkerFactory).  This avoids WorkManager falling back to its
+             reflection-based factory and failing to create our
+             @HiltWorker classes. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
     </application>
 
 </manifest>

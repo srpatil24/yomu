@@ -3,20 +3,26 @@ package com.example.yomu.repository
 import com.example.yomu.data.dao.ChapterDao
 import com.example.yomu.data.dao.NovelDao
 import com.example.yomu.data.dao.ReadingHistoryDao
+import com.example.yomu.data.dao.DownloadTaskDao
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.data.entities.ReadingHistory
+import com.example.yomu.data.entities.DownloadTask
 import com.example.yomu.extensions.ExtensionManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 
 class NovelRepository(
     private val novelDao: NovelDao,
     private val chapterDao: ChapterDao,
     private val readingHistoryDao: ReadingHistoryDao,
+    private val downloadTaskDao: DownloadTaskDao,
     private val extensionManager: ExtensionManager,
+    @ApplicationContext private val appContext: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     
@@ -222,6 +228,9 @@ class NovelRepository(
 
     suspend fun removeFromLibrary(novelId: String) = withContext(ioDispatcher) {
         try {
+            // Delete downloads queued for this novel
+            downloadTaskDao.deleteByNovel(novelId)
+
             // Delete chapters linked to this novel
             chapterDao.deleteChaptersByNovelId(novelId)
             // Completely remove the novel entry
@@ -238,5 +247,45 @@ class NovelRepository(
 
     suspend fun getChapterByNumber(novelId: String, chapterNumber: Int): Chapter? = withContext(ioDispatcher) {
         chapterDao.getChapterByNumber(novelId, chapterNumber)
+    }
+
+    // ---- Download queue operations ----
+    suspend fun enqueueChaptersForDownload(novel: Novel, chapters: List<Chapter>) = withContext(ioDispatcher) {
+        // Filter out chapters that are already queued/downloading/paused
+        val existingIds = downloadTaskDao.getAllQueuedChapterIds().toSet()
+
+        val tasks = chapters.filter { it.content.isEmpty() && it.id !in existingIds }.map { ch ->
+            com.example.yomu.data.entities.DownloadTask(
+                extensionId = novel.sourceId,
+                novelId = novel.id,
+                chapterId = ch.id,
+                chapterNumber = ch.chapterNumber,
+                novelTitle = novel.title,
+                novelAuthor = novel.author
+            )
+        }
+        if (tasks.isNotEmpty()) downloadTaskDao.insertAll(tasks)
+        scheduleWorkerForExtension(novel.sourceId)
+    }
+
+    suspend fun removeAllChapterDownloads(novelId: String) = withContext(ioDispatcher) {
+        downloadTaskDao.deleteByNovel(novelId)
+    }
+
+    // Worker scheduling will be implemented in App module entry point with WorkManager
+
+    private fun scheduleWorkerForExtension(extensionId: String) {
+        val data = androidx.work.Data.Builder().putString(com.example.yomu.worker.DownloadWorker.KEY_EXTENSION_ID, extensionId).build()
+        val request = androidx.work.OneTimeWorkRequestBuilder<com.example.yomu.worker.DownloadWorker>()
+            .setInputData(data)
+            .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+            .build()
+        androidx.work.WorkManager.getInstance(appContext)
+            .enqueueUniqueWork("download_ext_$extensionId", androidx.work.ExistingWorkPolicy.KEEP, request)
+    }
+
+    // Download queue observation
+    fun getQueuedChapterIdsByNovel(novelId: String): kotlinx.coroutines.flow.Flow<List<String>> {
+        return downloadTaskDao.getChapterIdsByNovel(novelId)
     }
 } 

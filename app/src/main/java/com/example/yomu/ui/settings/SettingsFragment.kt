@@ -28,8 +28,8 @@ class SettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupRow(binding.categoryDownloads, R.drawable.ic_download_24, getString(R.string.downloads)) {
-            launchPlaceholder(getString(R.string.downloads))
+        setupRow(binding.categoryDownloads, R.drawable.ic_download_24, "Download Queue") {
+            startActivity(Intent(requireContext(), com.example.yomu.ui.download.DownloadQueueActivity::class.java))
         }
 
         setupRow(binding.categoryBackup, R.drawable.ic_download_done_24, getString(R.string.backup)) {

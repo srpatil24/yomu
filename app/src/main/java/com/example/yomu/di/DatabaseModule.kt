@@ -7,6 +7,7 @@ import com.example.yomu.data.dao.ChapterDao
 import com.example.yomu.data.dao.NovelDao
 import com.example.yomu.data.dao.ReadingHistoryDao
 import com.example.yomu.data.dao.ExtensionDao
+import com.example.yomu.data.dao.DownloadTaskDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,7 +26,9 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "yomu-db"
-        ).build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
     }
 
     @Provides
@@ -46,5 +49,10 @@ object DatabaseModule {
     @Provides
     fun provideExtensionDao(appDatabase: AppDatabase): ExtensionDao {
         return appDatabase.extensionDao()
+    }
+
+    @Provides
+    fun provideDownloadTaskDao(appDatabase: AppDatabase): DownloadTaskDao {
+        return appDatabase.downloadTaskDao()
     }
 } 
