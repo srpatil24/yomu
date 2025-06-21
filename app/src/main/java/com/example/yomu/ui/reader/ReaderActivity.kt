@@ -27,6 +27,9 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import android.util.Log
 import androidx.recyclerview.widget.RecyclerView
 import android.view.MotionEvent
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 
 @AndroidEntryPoint
 class ReaderActivity : AppCompatActivity() {
@@ -36,6 +39,7 @@ class ReaderActivity : AppCompatActivity() {
     private var chapters: List<Chapter> = emptyList()
     private var initialChapterId: String? = null
     private var isImmersiveMode = false
+    private var isOrientationLocked = false
     private lateinit var windowInsetsController: WindowInsetsControllerCompat
     private var hasSetInitialPage = false
 
@@ -95,16 +99,6 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
-        binding.previousChapterButton.setOnClickListener {
-            val prev = binding.chapterViewPager.currentItem - 1
-            if (prev >= 0) binding.chapterViewPager.currentItem = prev
-        }
-        
-        binding.nextChapterButton.setOnClickListener {
-            val next = binding.chapterViewPager.currentItem + 1
-            if (next < chapters.size) binding.chapterViewPager.currentItem = next
-        }
-
         binding.decreaseFontButton.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_UP) {
                 viewModel.changeFontZoom(false)
@@ -118,6 +112,40 @@ class ReaderActivity : AppCompatActivity() {
             }
             true
         }
+
+        // Quick bar buttons
+        binding.backButton.setOnClickListener { finish() }
+
+        binding.fullscreenButton.setOnClickListener {
+            toggleImmersiveMode()
+        }
+
+        binding.rotationLockButton.setOnClickListener {
+            toggleOrientationLock()
+            updateRotationIcon()
+        }
+
+        val sheetBehavior = BottomSheetBehavior.from(binding.bottomSheet)
+
+        binding.expandButton.setOnClickListener {
+            if (sheetBehavior.state == BottomSheetBehavior.STATE_EXPANDED) {
+                sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+            } else {
+                sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+            }
+        }
+
+        // Change expand arrow icon by listening to state
+        sheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+            override fun onStateChanged(bottomSheet: View, newState: Int) {
+                val icon = if (newState == BottomSheetBehavior.STATE_EXPANDED) R.drawable.ic_expand_less_24 else R.drawable.ic_expand_less_24
+                binding.expandButton.setImageResource(icon)
+            }
+            override fun onSlide(bottomSheet: View, slideOffset: Float) { }
+        })
+
+        // initial icon
+        updateRotationIcon()
     }
 
     fun toggleImmersiveMode() {
@@ -130,14 +158,29 @@ class ReaderActivity : AppCompatActivity() {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
             // Top bar stays hidden permanently
-            // Hide bottom controls for distraction-free reading
-            binding.bottomControls.visibility = View.GONE
+            // Hide bottom sheet for distraction-free reading
+            BottomSheetBehavior.from(binding.bottomSheet).state = BottomSheetBehavior.STATE_HIDDEN
         } else {
             // Show system bars and UI controls
             windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
             // Keep top bar hidden to avoid gap; only show bottom controls
-            binding.bottomControls.visibility = View.VISIBLE
+            BottomSheetBehavior.from(binding.bottomSheet).state = BottomSheetBehavior.STATE_COLLAPSED
         }
+    }
+
+    private fun toggleOrientationLock() {
+        isOrientationLocked = !isOrientationLocked
+        if (isOrientationLocked) {
+            val orientation = resources.configuration.orientation
+            requestedOrientation = if (orientation == Configuration.ORIENTATION_PORTRAIT) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        }
+    }
+
+    private fun updateRotationIcon() {
+        val iconRes = if (isOrientationLocked) R.drawable.ic_screen_lock_rotation_24 else R.drawable.ic_screen_rotation_24
+        binding.rotationLockButton.setImageResource(iconRes)
     }
 
     private fun observeViewModel() {
@@ -155,14 +198,6 @@ class ReaderActivity : AppCompatActivity() {
                                 hasSetInitialPage = true
                             }
                         }
-                    }
-                }
-                
-                launch {
-                    viewModel.navigationState.collect { state ->
-                        binding.previousChapterButton.isEnabled = state.hasPrevious
-                        binding.nextChapterButton.isEnabled = state.hasNext
-                        binding.chapterProgress.text = state.progressText
                     }
                 }
                 

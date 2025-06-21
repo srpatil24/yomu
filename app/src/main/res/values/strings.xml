@@ -51,6 +51,10 @@
     <string name="reader_next_chapter">Next</string>
     <string name="reader_decrease_font">Decrease font size</string>
     <string name="reader_increase_font">Increase font size</string>
+    <string name="reader_fullscreen">Toggle fullscreen</string>
+    <string name="reader_rotation_lock">Toggle rotation lock</string>
+    <string name="reader_expand_menu">Expand menu</string>
+    <string name="action_back">Back</string>
     
     <!-- Settings -->
     <string name="settings_reader">Reader</string>
