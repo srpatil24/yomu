@@ -278,7 +278,7 @@ class NovelRepository(
 
     // Worker scheduling will be implemented in App module entry point with WorkManager
 
-    private fun scheduleWorkerForExtension(extensionId: String) {
+    fun scheduleWorkerForExtension(extensionId: String) {
         val data = androidx.work.Data.Builder().putString(com.example.yomu.worker.DownloadWorker.KEY_EXTENSION_ID, extensionId).build()
         val request = androidx.work.OneTimeWorkRequestBuilder<com.example.yomu.worker.DownloadWorker>()
             .setInputData(data)

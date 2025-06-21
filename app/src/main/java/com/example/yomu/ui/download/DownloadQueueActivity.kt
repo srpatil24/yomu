@@ -33,12 +33,28 @@ class DownloadQueueActivity : AppCompatActivity() {
         binding.queueRecycler.adapter = adapter
 
         binding.pauseFab.setOnClickListener {
-            viewModel.pauseDownloads()
+            if (viewModel.isPaused.value) {
+                viewModel.resumeDownloads()
+            } else {
+                viewModel.pauseDownloads()
+            }
         }
 
         lifecycleScope.launch {
             viewModel.tasks.collectLatest { list ->
                 adapter.submitList(list)
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.isPaused.collectLatest { paused ->
+                if (paused) {
+                    binding.pauseFab.setIconResource(R.drawable.ic_play_arrow_24)
+                    binding.pauseFab.text = getString(R.string.resume_downloads)
+                } else {
+                    binding.pauseFab.setIconResource(R.drawable.ic_pause_24)
+                    binding.pauseFab.text = getString(R.string.pause_downloads)
+                }
             }
         }
     }
