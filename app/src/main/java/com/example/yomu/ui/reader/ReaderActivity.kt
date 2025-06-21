@@ -26,6 +26,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import android.util.Log
 import androidx.recyclerview.widget.RecyclerView
+import android.view.MotionEvent
 
 @AndroidEntryPoint
 class ReaderActivity : AppCompatActivity() {
@@ -104,12 +105,18 @@ class ReaderActivity : AppCompatActivity() {
             if (next < chapters.size) binding.chapterViewPager.currentItem = next
         }
 
-        binding.decreaseFontButton.setOnClickListener {
-            // TODO: Implement font size decrease
+        binding.decreaseFontButton.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                viewModel.changeFontZoom(false)
+            }
+            true
         }
 
-        binding.increaseFontButton.setOnClickListener {
-            // TODO: Implement font size increase
+        binding.increaseFontButton.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                viewModel.changeFontZoom(true)
+            }
+            true
         }
     }
 

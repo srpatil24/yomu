@@ -23,4 +23,10 @@ class DownloadQueueViewModel @Inject constructor(
             downloadTaskDao.clearQueue()
         }
     }
+
+    fun pauseDownloads() {
+        viewModelScope.launch {
+            downloadTaskDao.pauseAll()
+        }
+    }
 } 

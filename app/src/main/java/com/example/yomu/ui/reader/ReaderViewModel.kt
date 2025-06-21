@@ -54,6 +54,10 @@ class ReaderViewModel @Inject constructor(
     private var readingStartTime: Long = 0
     private var lastScrollPos: Int = 0
 
+    // Font zoom percentage (WebView textZoom). Default 100
+    private val _fontZoom = MutableStateFlow(100)
+    val fontZoom: StateFlow<Int> = _fontZoom.asStateFlow()
+
     init {
         loadNovelAndChapter()
     }
@@ -245,5 +249,11 @@ class ReaderViewModel @Inject constructor(
                 recordReadingSession(chapter)
             }
         }
+    }
+
+    fun changeFontZoom(increase: Boolean) {
+        val current = _fontZoom.value
+        val newZoom = (current + if (increase) 10 else -10).coerceIn(50, 200)
+        _fontZoom.value = newZoom
     }
 } 

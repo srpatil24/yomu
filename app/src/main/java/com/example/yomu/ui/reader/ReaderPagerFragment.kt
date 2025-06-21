@@ -82,6 +82,7 @@ class ReaderPagerFragment : Fragment() {
             useWideViewPort = false
             loadWithOverviewMode = true
             setSupportZoom(true)
+            textZoom = viewModel.fontZoom.value
         }
 
         // Setup touch listener for immersive mode toggle
@@ -108,6 +109,13 @@ class ReaderPagerFragment : Fragment() {
                         ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(chapter.content), css)
                     }
                 }
+            }
+        }
+
+        // Observe font zoom changes
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.fontZoom.collect { zoom ->
+                contentView?.settings?.textZoom = zoom
             }
         }
 

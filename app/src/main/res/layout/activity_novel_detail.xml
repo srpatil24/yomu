@@ -157,7 +157,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:text="@string/action_read"
-        app:icon="@drawable/ic_library_books_24"
+        app:icon="@drawable/ic_play_arrow_24"
         app:layout_anchor="@id/content_scroll"
         app:layout_anchorGravity="bottom|end"
         app:layout_behavior="com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton$ExtendedFloatingActionButtonBehavior" />

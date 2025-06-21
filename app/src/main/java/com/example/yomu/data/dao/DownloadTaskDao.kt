@@ -45,4 +45,19 @@ interface DownloadTaskDao {
 
     @Query("SELECT chapterId FROM download_queue WHERE novelId = :novelId")
     fun getChapterIdsByNovel(novelId: String): Flow<List<String>>
+
+    @Query("UPDATE download_queue SET status = :pausedStatus WHERE status = :queuedStatus")
+    suspend fun pauseAll(
+        queuedStatus: Int = DownloadTask.STATUS_QUEUED,
+        pausedStatus: Int = DownloadTask.STATUS_PAUSED
+    )
+
+    @Query("UPDATE download_queue SET status = :queuedStatus WHERE status = :pausedStatus")
+    suspend fun resumeAll(
+        pausedStatus: Int = DownloadTask.STATUS_PAUSED,
+        queuedStatus: Int = DownloadTask.STATUS_QUEUED
+    )
+
+    @Query("SELECT DISTINCT extensionId FROM download_queue WHERE status = :queuedStatus")
+    suspend fun getExtensionIdsWithQueuedTasks(queuedStatus: Int = DownloadTask.STATUS_QUEUED): List<String>
 } 

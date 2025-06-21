@@ -32,6 +32,10 @@ class DownloadQueueActivity : AppCompatActivity() {
         binding.queueRecycler.layoutManager = LinearLayoutManager(this)
         binding.queueRecycler.adapter = adapter
 
+        binding.pauseFab.setOnClickListener {
+            viewModel.pauseDownloads()
+        }
+
         lifecycleScope.launch {
             viewModel.tasks.collectLatest { list ->
                 adapter.submitList(list)
