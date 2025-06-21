@@ -43,7 +43,8 @@
         android:orientation="vertical"
         android:background="?attr/colorSurface"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
-        app:behavior_peekHeight="56dp">
+        app:behavior_peekHeight="56dp"
+        app:behavior_hideable="true">
 
         <!-- Quick bar -->
         <LinearLayout
