@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.yomu.R
 import com.example.yomu.data.entities.DownloadTask
 import com.example.yomu.databinding.ItemDownloadTaskBinding
 
@@ -27,7 +28,7 @@ class DownloadQueueAdapter : ListAdapter<DownloadTask, DownloadQueueAdapter.Task
 
             val iconRes = when (task.status) {
                 com.example.yomu.data.entities.DownloadTask.STATUS_DOWNLOADING -> android.R.drawable.stat_sys_download
-                com.example.yomu.data.entities.DownloadTask.STATUS_PAUSED -> android.R.drawable.stat_sys_warning
+                com.example.yomu.data.entities.DownloadTask.STATUS_PAUSED -> R.drawable.ic_pause_24
                 com.example.yomu.data.entities.DownloadTask.STATUS_FAILED -> android.R.drawable.stat_notify_error
                 else -> android.R.drawable.stat_sys_download_done // queued or success (should disappear soon)
             }

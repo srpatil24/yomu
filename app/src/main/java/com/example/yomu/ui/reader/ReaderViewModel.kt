@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 
 data class NavigationState(
     val hasPrevious: Boolean = false,
@@ -25,7 +27,8 @@ data class NavigationState(
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     private val novelRepository: NovelRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
     private val novelId: String = savedStateHandle.get<String>(ReaderActivity.EXTRA_NOVEL_ID)!!
@@ -54,8 +57,9 @@ class ReaderViewModel @Inject constructor(
     private var readingStartTime: Long = 0
     private var lastScrollPos: Int = 0
 
-    // Font zoom percentage (WebView textZoom). Default 100
-    private val _fontZoom = MutableStateFlow(100)
+    // Font zoom percentage (WebView textZoom).
+    private val prefs = appContext.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
+    private val _fontZoom = MutableStateFlow(prefs.getInt("font_zoom", 100))
     val fontZoom: StateFlow<Int> = _fontZoom.asStateFlow()
 
     init {
@@ -255,5 +259,6 @@ class ReaderViewModel @Inject constructor(
         val current = _fontZoom.value
         val newZoom = (current + if (increase) 10 else -10).coerceIn(50, 200)
         _fontZoom.value = newZoom
+        prefs.edit().putInt("font_zoom", newZoom).apply()
     }
 } 

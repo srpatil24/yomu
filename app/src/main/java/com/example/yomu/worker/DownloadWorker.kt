@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import com.example.yomu.data.dao.DownloadTaskDao
 import com.example.yomu.data.entities.DownloadTask
 import com.example.yomu.repository.NovelRepository
+import com.example.yomu.util.DownloadSettings
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.delay
@@ -26,6 +27,9 @@ class DownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val extId = inputData.getString(KEY_EXTENSION_ID) ?: return Result.success()
+        if (DownloadSettings.isPaused(applicationContext)) {
+            return Result.success()
+        }
 
         while (true) {
             val task = downloadTaskDao.getNextQueued(extId) ?: break

@@ -268,7 +268,9 @@ class NovelRepository(
             )
         }
         if (tasks.isNotEmpty()) downloadTaskDao.insertAll(tasks)
-        scheduleWorkerForExtension(novel.sourceId)
+        if (!com.example.yomu.util.DownloadSettings.isPaused(appContext)) {
+            scheduleWorkerForExtension(novel.sourceId)
+        }
     }
 
     suspend fun removeAllChapterDownloads(novelId: String) = withContext(ioDispatcher) {

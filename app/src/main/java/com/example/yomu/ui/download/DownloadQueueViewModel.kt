@@ -11,19 +11,22 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
+import com.example.yomu.util.DownloadSettings
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @HiltViewModel
 class DownloadQueueViewModel @Inject constructor(
     private val downloadTaskDao: DownloadTaskDao,
-    private val repository: com.example.yomu.repository.NovelRepository
+    private val repository: com.example.yomu.repository.NovelRepository,
+    @ApplicationContext private val appContext: Context
 ) : ViewModel() {
     val tasks: StateFlow<List<DownloadTask>> = downloadTaskDao.getAllTasks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // True when every task is paused (and at least one task exists)
-    val isPaused: StateFlow<Boolean> = tasks
-        .map { list -> list.isNotEmpty() && list.all { it.status == DownloadTask.STATUS_PAUSED } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    private val _paused = MutableStateFlow(DownloadSettings.isPaused(appContext))
+    val isPaused: StateFlow<Boolean> = _paused
 
     fun clearQueue() {
         viewModelScope.launch {
@@ -33,12 +36,16 @@ class DownloadQueueViewModel @Inject constructor(
 
     fun pauseDownloads() {
         viewModelScope.launch {
+            _paused.value = true
+            DownloadSettings.setPaused(appContext, true)
             downloadTaskDao.pauseAll()
         }
     }
 
     fun resumeDownloads() {
         viewModelScope.launch {
+            _paused.value = false
+            DownloadSettings.setPaused(appContext, false)
             downloadTaskDao.resumeAll()
             // schedule workers for extensions that now have queued tasks
             val extIds = downloadTaskDao.getExtensionIdsWithQueuedTasks()
