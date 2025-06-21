@@ -111,4 +111,27 @@
         <item name="android:textColor">?attr/colorOnBackground</item>
         <item name="android:textSize">24sp</item>
     </style>
+
+    <!-- Popup menu that adapts to light/dark using surface colors -->
+    <style name="ThemeOverlay.Yomu.PopupMenu" parent="ThemeOverlay.Material3">
+        <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- AppBar title text (collapsed) with subtle shadow for readability -->
+    <style name="TextAppearance.Yomu.AppBar.Collapsed" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:shadowColor">@android:color/black</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">2</item>
+    </style>
+
+    <!-- Expanded title -->
+    <style name="TextAppearance.Yomu.AppBar.Expanded" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:shadowColor">@android:color/black</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">3</item>
+    </style>
 </resources>

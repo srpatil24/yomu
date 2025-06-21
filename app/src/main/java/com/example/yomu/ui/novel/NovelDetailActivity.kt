@@ -81,10 +81,9 @@ class NovelDetailActivity : AppCompatActivity() {
             viewModel.toggleBookmark()
         }
 
-        binding.readButton.setOnClickListener {
+        binding.readFab.setOnClickListener {
             val novel = viewModel.novel.value ?: return@setOnClickListener
             lifecycleScope.launch {
-                // Fetch last read chapter ID from ViewModel (suspend function)
                 val lastChapterId = viewModel.getLastReadChapterId()
                 val targetChapterId = lastChapterId ?: viewModel.chapters.value.firstOrNull()?.id
                 if (targetChapterId != null) {
@@ -111,6 +110,16 @@ class NovelDetailActivity : AppCompatActivity() {
             } else {
                 binding.novelDescription.maxLines = 3
                 binding.novelDescription.ellipsize = TextUtils.TruncateAt.END
+            }
+        }
+
+        // Shrink / extend FAB based on scroll (AppBar offset)
+        binding.appbar.addOnOffsetChangedListener { appBarLayout, verticalOffset ->
+            if (kotlin.math.abs(verticalOffset) >= appBarLayout.totalScrollRange) {
+                // Collapsed
+                binding.readFab.shrink()
+            } else {
+                binding.readFab.extend()
             }
         }
     }

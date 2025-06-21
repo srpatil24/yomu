@@ -22,4 +22,20 @@
         <item name="actionBarStyle">@style/Widget.Yomu.ActionBar</item>
         <item name="actionBarTheme">@style/ThemeOverlay.Yomu.ActionBar</item>
     </style>
+
+    <!-- NoActionBar dark variant -->
+    <style name="Theme.Yomu.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:colorBackground">@color/black</item>
+        <item name="colorSurface">@color/black</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="colorOnBackground">@color/white</item>
+    </style>
+
+    <!-- Reader dark variant -->
+    <style name="Theme.Yomu.Reader" parent="Theme.Yomu.NoActionBar">
+        <item name="android:colorBackground">@color/black</item>
+        <item name="colorSurface">@color/black</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="colorOnBackground">@color/white</item>
+    </style>
 </resources>
