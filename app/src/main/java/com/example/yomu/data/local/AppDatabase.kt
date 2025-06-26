@@ -13,6 +13,7 @@ import com.example.yomu.data.entities.Novel
 import com.example.yomu.data.entities.ReadingHistory
 import com.example.yomu.data.entities.Extension
 import com.example.yomu.data.entities.DownloadTask
+import com.example.yomu.data.entities.TrackedRepo
 
 @Database(
     entities = [
@@ -20,9 +21,10 @@ import com.example.yomu.data.entities.DownloadTask
         Chapter::class,
         ReadingHistory::class,
         Extension::class,
-        DownloadTask::class
+        DownloadTask::class,
+        TrackedRepo::class
     ],
-    version = 2
+    version = 3
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -31,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingHistoryDao(): ReadingHistoryDao
     abstract fun extensionDao(): ExtensionDao
     abstract fun downloadTaskDao(): DownloadTaskDao
+    abstract fun trackedRepoDao(): com.example.yomu.data.dao.TrackedRepoDao
 
     companion object {
         /**
@@ -51,6 +54,19 @@ abstract class AppDatabase : RoomDatabase() {
                             `novelAuthor` TEXT NOT NULL,
                             `status` INTEGER NOT NULL,
                             `addedAt` INTEGER NOT NULL
+                        )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS `tracked_repo` (
+                            `url` TEXT NOT NULL PRIMARY KEY,
+                            `lastSynced` INTEGER NOT NULL
                         )
                     """.trimIndent()
                 )
