@@ -3,7 +3,9 @@ package com.example.yomu.ui.repositories
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.dao.TrackedRepoDao
+import com.example.yomu.data.dao.RepoExtensionDao
 import com.example.yomu.data.entities.TrackedRepo
+import com.example.yomu.data.entities.RepoExtensionCrossRef
 import com.example.yomu.util.GitHubRepoImporter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +17,7 @@ import javax.inject.Inject
 @HiltViewModel
 class RepositoriesViewModel @Inject constructor(
     private val repoDao: TrackedRepoDao,
+    private val repoExtDao: RepoExtensionDao,
     private val importer: GitHubRepoImporter
 ) : ViewModel() {
 
@@ -55,6 +58,31 @@ class RepositoriesViewModel @Inject constructor(
                 if (result.errors.isNotEmpty()) onMessage("${repo.url}: ${result.errors.joinToString()}")
             }
             _isLoading.value = false
+        }
+    }
+
+    fun addLocalExtension(sourceId: String) {
+        viewModelScope.launch {
+            val repoKey = "local:$sourceId"
+            repoDao.upsert(com.example.yomu.data.entities.TrackedRepo(repoKey, System.currentTimeMillis()))
+            repoExtDao.insert(RepoExtensionCrossRef(repoKey, sourceId))
+        }
+    }
+
+    fun deleteRepo(repo: TrackedRepo, deleteSources: Boolean, deleteLibrary: Boolean, novelRepository: com.example.yomu.repository.NovelRepository, extensionManager: com.example.yomu.extensions.ExtensionManager) {
+        viewModelScope.launch {
+            if (deleteSources) {
+                val extIds = repoExtDao.getExtensionIdsForRepo(repo.url)
+                for (id in extIds) {
+                    extensionManager.uninstallExtension(id)
+                    if (deleteLibrary) {
+                        novelRepository.deleteNovelsBySource(id)
+                    }
+                    repoExtDao.deleteByExtension(id)
+                }
+            }
+            repoExtDao.deleteByRepo(repo.url)
+            repoDao.delete(repo)
         }
     }
 } 

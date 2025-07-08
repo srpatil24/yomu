@@ -25,6 +25,8 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import com.google.android.material.button.MaterialButton
 import android.content.Intent
+import android.widget.CheckBox
+import com.example.yomu.repository.NovelRepository
 
 @AndroidEntryPoint
 class RepositoriesActivity : AppCompatActivity() {
@@ -32,6 +34,8 @@ class RepositoriesActivity : AppCompatActivity() {
     private lateinit var binding: ActivityRepositoriesBinding
 
     private val viewModel: RepositoriesViewModel by viewModels()
+    @Inject lateinit var novelRepository: NovelRepository
+
     private lateinit var adapter: RepoListAdapter
 
     @Inject
@@ -61,7 +65,7 @@ class RepositoriesActivity : AppCompatActivity() {
     }
 
     private fun setupRecycler() {
-        adapter = RepoListAdapter()
+        adapter = RepoListAdapter(onDeleteRepo = { repo, deleteSources -> confirmRepoDelete(repo, deleteSources) })
         binding.repoRecycler.layoutManager = LinearLayoutManager(this)
         binding.repoRecycler.adapter = adapter
     }
@@ -88,6 +92,8 @@ class RepositoriesActivity : AppCompatActivity() {
                     val result = extensionManager.installExtension(json.trim())
                     if (result.isSuccess) {
                         Toast.makeText(this@RepositoriesActivity, "Extension imported", Toast.LENGTH_SHORT).show()
+                        val id = result.getOrNull()!!.id
+                        viewModel.addLocalExtension(id)
                     } else {
                         Toast.makeText(this@RepositoriesActivity, result.exceptionOrNull()?.message ?: "Error", Toast.LENGTH_LONG).show()
                     }
@@ -154,6 +160,21 @@ class RepositoriesActivity : AppCompatActivity() {
         }
 
         alert.show()
+    }
+
+    private fun confirmRepoDelete(repo: com.example.yomu.data.entities.TrackedRepo, deleteSources: Boolean) {
+        val checkbox = android.widget.CheckBox(this).apply {
+            text = "Delete library entries"
+            isChecked = false
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Delete repository?")
+            .setView(checkbox)
+            .setPositiveButton("Delete") { _, _ ->
+                viewModel.deleteRepo(repo, deleteSources, checkbox.isChecked, novelRepository, extensionManager)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showInfoDialog() {

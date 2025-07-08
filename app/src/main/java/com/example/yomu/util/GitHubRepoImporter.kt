@@ -11,7 +11,8 @@ import kotlinx.coroutines.withContext
 @Singleton
 class GitHubRepoImporter @Inject constructor(
     private val client: OkHttpClient,
-    private val extensionManager: com.example.yomu.extensions.ExtensionManager
+    private val extensionManager: com.example.yomu.extensions.ExtensionManager,
+    private val repoExtensionDao: com.example.yomu.data.dao.RepoExtensionDao
 ) {
     data class ImportResult(val imported: Int, val conflicts: List<String>, val errors: List<String>)
 
@@ -41,7 +42,10 @@ class GitHubRepoImporter @Inject constructor(
                 }
                 val json = fileResp.body?.string() ?: ""
                 val result = extensionManager.installExtension(json.trim())
-                if (result.isSuccess) imported++ else {
+                if (result.isSuccess) {
+                    imported++
+                    repoExtensionDao.insert(com.example.yomu.data.entities.RepoExtensionCrossRef(repoUrl, result.getOrNull()!!.id))
+                } else {
                     if (result.exceptionOrNull()?.message?.contains("already") == true) {
                         if (overwriteIfExists) {
                             // Overwrite by re-installing (ExtensionManager currently replaces file if exists)

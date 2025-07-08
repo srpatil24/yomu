@@ -45,7 +45,7 @@ class SourcesFragment : Fragment() {
 
     private fun setupRecyclerView() {
         adapter = ExtensionAdapter(
-            onToggleEnabled = { extension -> viewModel.toggleEnabled(extension) },
+            onDeleteRequested = { extension -> confirmDeleteExtension(extension) },
             onExtensionClick = { extension -> openSearch(extension) }
         )
         binding.sourcesRecycler.layoutManager = LinearLayoutManager(requireContext())
@@ -67,6 +67,28 @@ class SourcesFragment : Fragment() {
             putExtra(com.example.yomu.ui.search.ExtensionSearchActivity.EXTRA_EXTENSION_ID, extension.id)
         }
         startActivity(intent)
+    }
+
+    private fun confirmDeleteExtension(extension: Extension) {
+        val checkbox = android.widget.CheckBox(requireContext()).apply {
+            text = "Delete library entries linked to this source"
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Delete ${extension.name}?")
+            .setMessage("This will remove the extension. Optionally delete novels that belong to it.")
+            .setView(checkbox)
+            .setPositiveButton("Delete") { _, _ ->
+                val deleteLib = checkbox.isChecked
+                viewModel.deleteExtension(extension.id, deleteLib) { success, error ->
+                    if (success) {
+                        android.widget.Toast.makeText(requireContext(), "Deleted", android.widget.Toast.LENGTH_SHORT).show()
+                    } else {
+                        android.widget.Toast.makeText(requireContext(), error ?: "Failed", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onDestroyView() {

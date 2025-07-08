@@ -14,6 +14,7 @@ import com.example.yomu.data.entities.ReadingHistory
 import com.example.yomu.data.entities.Extension
 import com.example.yomu.data.entities.DownloadTask
 import com.example.yomu.data.entities.TrackedRepo
+import com.example.yomu.data.entities.RepoExtensionCrossRef
 
 @Database(
     entities = [
@@ -22,9 +23,10 @@ import com.example.yomu.data.entities.TrackedRepo
         ReadingHistory::class,
         Extension::class,
         DownloadTask::class,
-        TrackedRepo::class
+        TrackedRepo::class,
+        RepoExtensionCrossRef::class
     ],
-    version = 3
+    version = 4
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun extensionDao(): ExtensionDao
     abstract fun downloadTaskDao(): DownloadTaskDao
     abstract fun trackedRepoDao(): com.example.yomu.data.dao.TrackedRepoDao
+    abstract fun repoExtensionDao(): com.example.yomu.data.dao.RepoExtensionDao
 
     companion object {
         /**
@@ -67,6 +70,20 @@ abstract class AppDatabase : RoomDatabase() {
                         CREATE TABLE IF NOT EXISTS `tracked_repo` (
                             `url` TEXT NOT NULL PRIMARY KEY,
                             `lastSynced` INTEGER NOT NULL
+                        )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                        CREATE TABLE IF NOT EXISTS `repo_extension` (
+                            `repoUrl` TEXT NOT NULL,
+                            `extensionId` TEXT NOT NULL,
+                            PRIMARY KEY(`repoUrl`, `extensionId`)
                         )
                     """.trimIndent()
                 )

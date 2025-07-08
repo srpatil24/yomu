@@ -67,6 +67,10 @@ class NovelRepository(
         novelDao.deleteNovel(novel)
     }
     
+    suspend fun deleteNovelsBySource(sourceId: String) = withContext(ioDispatcher) {
+        novelDao.deleteNovelsBySource(sourceId)
+    }
+    
     // Chapter operations
     fun getChaptersByNovelId(novelId: String): Flow<List<Chapter>> = chapterDao.getChaptersByNovelId(novelId)
     
