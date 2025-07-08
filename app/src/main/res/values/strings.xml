@@ -103,9 +103,18 @@
     <string name="settings_reset_default_css">Reset to Default CSS</string>
 
     <!-- Repositories -->
-    <string name="repositories_add_repo">Add Repo</string>
-    <string name="repositories_add_file">Add File</string>
-    <string name="repositories_empty">No extensions installed</string>
+    <string name="repositories_add">Add</string>
+    <string name="repositories_info">Info</string>
+    <string name="repositories_empty">No repositories yet</string>
+    <string name="dialog_add_extensions_title">Add Extensions</string>
+    <string name="dialog_repo_name_hint">Repository name</string>
+    <string name="dialog_repo_url_hint">Repository url</string>
+    <string name="dialog_import_json">Import json</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_conflict_title">Conflict – overwrite?</string>
+    <string name="dialog_conflict_message">Some extensions already exist. Overwrite?</string>
+    <string name="dialog_privacy_info">Repositories allow you to import extension sets hosted on GitHub or individual JSON extension files from your device. Use the Add button to get started.</string>
 
     <!-- Settings Categories -->
     <string name="downloads">Downloads</string>
