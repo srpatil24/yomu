@@ -78,8 +78,17 @@ class LibraryFragment : Fragment() {
         }
 
         lifecycleScope.launch {
-            viewModel.isLoading.collectLatest { isLoading ->
-                binding.swipeRefresh.isRefreshing = isLoading
+            viewModel.isRefreshing.collectLatest { refreshing ->
+                binding.swipeRefresh.isRefreshing = refreshing
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.error.collectLatest { err ->
+                err?.let {
+                    android.widget.Toast.makeText(requireContext(), it, android.widget.Toast.LENGTH_LONG).show()
+                    viewModel.clearError()
+                }
             }
         }
     }

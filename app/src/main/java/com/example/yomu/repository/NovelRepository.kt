@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.util.Log
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 class NovelRepository(
     private val novelDao: NovelDao,
@@ -199,6 +202,61 @@ class NovelRepository(
     }
     
     // Combined operations
+    // Guard to avoid parallel bulk refreshes
+    private val bulkRefreshing = AtomicBoolean(false)
+
+    suspend fun refreshLibrary(onProgress: ((processed: Int, total: Int) -> Unit)? = null): Result<Unit> = withContext(ioDispatcher) {
+        if (!bulkRefreshing.compareAndSet(false, true)) {
+            return@withContext Result.failure(Exception("Bulk refresh already running"))
+        }
+        try {
+            val novels = novelDao.getAllBookmarkedOnce()
+            val total = novels.size
+            if (total == 0) return@withContext Result.success(Unit)
+
+            // Group by source then create round-robin queue
+            val bySource = novels.groupBy { it.sourceId }.mapValues { it.value.toMutableList() }
+            val sourceIds = bySource.keys.toList()
+
+            var processed = 0
+            var consecutiveErrors = 0
+
+            while (bySource.values.any { it.isNotEmpty() }) {
+                for (src in sourceIds) {
+                    val list = bySource[src] ?: continue
+                    if (list.isEmpty()) continue
+                    val novel = list.removeAt(0)
+
+                    val res = refreshNovel(novel.id)
+                    if (res.isFailure) {
+                        consecutiveErrors++
+                        Log.w("LibraryRefresh", "Failed refresh ${novel.title}: ${res.exceptionOrNull()?.message}")
+                        if (consecutiveErrors >= 5) {
+                            Log.e("LibraryRefresh", "Aborting bulk refresh after repeated errors")
+                            return@withContext Result.failure(Exception("Bulk refresh aborted"))
+                        }
+                    } else {
+                        consecutiveErrors = 0
+                    }
+
+                    processed++
+                    onProgress?.invoke(processed, total)
+
+                    // Random delay 1–3 s
+                    delay(Random.nextLong(1_000L, 3_000L))
+                }
+            }
+
+            Log.d("LibraryRefresh", "Bulk refresh completed: $processed/$total novels updated")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        } finally {
+            bulkRefreshing.set(false)
+        }
+    }
+
     suspend fun refreshNovel(novelId: String): Result<Unit> = withContext(ioDispatcher) {
         try {
             val novel = novelDao.getNovelById(novelId) ?: return@withContext Result.failure(Exception("Novel not found"))
