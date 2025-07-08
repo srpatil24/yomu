@@ -12,9 +12,14 @@ import com.example.yomu.databinding.ItemChapterBinding
 class ChapterListAdapter(
     private val onChapterClick: (Chapter) -> Unit,
     private val onDownloadToggle: (Chapter) -> Unit,
+    private val onSelectionChanged: (Int) -> Unit,
     var downloadsEnabled: Boolean = false,
     var queuedChapterIds: Set<String> = emptySet()
 ) : ListAdapter<Chapter, ChapterListAdapter.ChapterViewHolder>(ChapterDiffCallback()) {
+
+    private val selectedIds = mutableSetOf<String>()
+    var selectionMode: Boolean = false
+        private set
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChapterViewHolder {
         val binding = ItemChapterBinding.inflate(
@@ -35,17 +40,31 @@ class ChapterListAdapter(
 
         init {
             binding.root.setOnClickListener {
-                val position = bindingAdapterPosition
-                if (position != RecyclerView.NO_POSITION) {
-                    onChapterClick(getItem(position))
+                val pos = bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
+
+                val chapter = getItem(pos)
+                if (selectionMode) {
+                    toggleSelection(chapter)
+                } else {
+                    onChapterClick(chapter)
                 }
+            }
+
+            binding.root.setOnLongClickListener {
+                val pos = bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnLongClickListener true
+                val chapter = getItem(pos)
+                if (!selectionMode) enterSelection()
+                toggleSelection(chapter)
+                true
             }
         }
 
         fun bind(chapter: Chapter) {
             binding.apply {
                 chapterTitle.text = chapter.title
-                chapterDownloadIcon.visibility = android.view.View.VISIBLE
+                chapterDownloadIcon.visibility = if (selectionMode) android.view.View.GONE else android.view.View.VISIBLE
                 val iconRes = when {
                     chapter.isDownloaded -> R.drawable.ic_downloaded_24
                     chapter.id in queuedChapterIds -> android.R.drawable.stat_sys_download
@@ -55,7 +74,16 @@ class ChapterListAdapter(
                 chapterDownloadIcon.setOnClickListener {
                     onDownloadToggle(chapter)
                 }
+                // selection background
+                val bg = if (chapter.id in selectedIds) R.color.selectionHighlight else android.R.color.transparent
+                root.setBackgroundResource(bg)
             }
+        }
+
+        private fun toggleSelection(chapter: Chapter) {
+            if (chapter.id in selectedIds) selectedIds.remove(chapter.id) else selectedIds.add(chapter.id)
+            notifyItemChanged(bindingAdapterPosition)
+            if (selectedIds.isEmpty()) exitSelection() else onSelectionChanged(selectedIds.size)
         }
     }
 
@@ -68,4 +96,42 @@ class ChapterListAdapter(
             return oldItem == newItem
         }
     }
+
+    fun clearSelection() {
+        val ids = selectedIds.toList()
+        selectedIds.clear()
+        ids.forEach { id ->
+            val idx = currentList.indexOfFirst { it.id == id }
+            if (idx != -1) notifyItemChanged(idx)
+        }
+        exitSelection()
+    }
+
+    private fun enterSelection() {
+        selectionMode = true
+        notifyDataSetChanged()
+    }
+
+    private fun exitSelection() {
+        selectionMode = false
+        onSelectionChanged(0)
+        notifyDataSetChanged()
+    }
+
+    fun selectAll() {
+        selectedIds.clear()
+        selectedIds += currentList.map { it.id }
+        notifyDataSetChanged()
+        onSelectionChanged(selectedIds.size)
+    }
+
+    fun inverseSelection() {
+        val newSet = currentList.map { it.id }.filter { it !in selectedIds }
+        selectedIds.clear(); selectedIds.addAll(newSet)
+        notifyDataSetChanged()
+        if (selectedIds.isEmpty()) exitSelection() else onSelectionChanged(selectedIds.size)
+    }
+
+    fun getSelectedChapterIds(): List<String> = selectedIds.toList()
+
 } 

@@ -177,4 +177,13 @@
         android:indeterminate="true"
         android:visibility="gone" />
 
+    <!-- Selection mode bottom bar -->
+    <include
+        android:id="@+id/selection_bottom_bar"
+        layout="@layout/bottom_bar_chapter_selection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:visibility="gone" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout> 

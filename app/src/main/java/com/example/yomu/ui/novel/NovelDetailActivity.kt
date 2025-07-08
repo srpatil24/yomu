@@ -35,6 +35,9 @@ class NovelDetailActivity : AppCompatActivity() {
     private val viewModel: NovelDetailViewModel by viewModels()
     private lateinit var chapterAdapter: ChapterListAdapter
 
+    private var isSelectionMode = false
+    private var selectedCount = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityNovelDetailBinding.inflate(layoutInflater)
@@ -72,6 +75,9 @@ class NovelDetailActivity : AppCompatActivity() {
             },
             onDownloadToggle = { chapter ->
                 viewModel.toggleChapterDownload(chapter)
+            },
+            onSelectionChanged = { count ->
+                handleSelectionChanged(count)
             },
             downloadsEnabled = viewModel.isBookmarked.value
         )
@@ -175,10 +181,74 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
             }
         }
+
+        // Bottom bar actions
+        binding.selectionBottomBar.apply {
+            actionDownload.setOnClickListener {
+                val ids = chapterAdapter.getSelectedChapterIds()
+                viewModel.enqueueDownloadSelected(ids)
+                exitSelectionMode()
+            }
+            actionMarkRead.setOnClickListener {
+                Snackbar.make(binding.root, "Mark read not implemented", Snackbar.LENGTH_SHORT).show()
+            }
+            actionMarkUnread.setOnClickListener {
+                Snackbar.make(binding.root, "Mark unread not implemented", Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun handleSelectionChanged(count: Int) {
+        selectedCount = count
+        if (count == 0) {
+            if (isSelectionMode) exitSelectionMode()
+        } else {
+            if (!isSelectionMode) enterSelectionMode()
+            // update toolbar title with current selection count
+            binding.toolbar.title = "$count selected"
+        }
+    }
+
+    private fun enterSelectionMode() {
+        isSelectionMode = true
+        // Replace menu
+        invalidateOptionsMenu()
+        // Show bottom bar
+        binding.selectionBottomBar.root.visibility = View.VISIBLE
+        // Disable large expanded title to avoid showing the selected-count when AppBar is expanded
+        binding.collapsingToolbar.isTitleEnabled = false
+        // Set small toolbar title immediately
+        binding.toolbar.title = "$selectedCount selected"
+        // Hide floating Read FAB
+        binding.readFab.visibility = View.GONE
+        // Change navigation icon to close
+        binding.toolbar.setNavigationIcon(android.R.drawable.ic_menu_close_clear_cancel)
+        binding.toolbar.setNavigationOnClickListener { exitSelectionMode() }
+        // Disable AppBar collapsing to focus on selection maybe
+    }
+
+    private fun exitSelectionMode() {
+        isSelectionMode = false
+        chapterAdapter.clearSelection()
+        // Restore original title behaviour
+        binding.collapsingToolbar.isTitleEnabled = true
+        binding.toolbar.title = ""
+        binding.collapsingToolbar.title = viewModel.novel.value?.title ?: ""
+        // Hide bottom bar
+        binding.selectionBottomBar.root.visibility = View.GONE
+        // Restore FAB
+        binding.readFab.visibility = View.VISIBLE
+        // Restore default back arrow icon
+        binding.toolbar.navigationIcon = null
+        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        invalidateOptionsMenu()
     }
 
     private fun updateUi(novel: Novel) {
-        binding.collapsingToolbar.title = novel.title
+        if (!isSelectionMode) {
+            binding.collapsingToolbar.title = novel.title
+        }
         binding.novelAuthor.text = novel.author
         binding.novelDescription.text = novel.description
 
@@ -208,11 +278,15 @@ class NovelDetailActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.menu_novel_detail, menu)
-        // Disable actions for non-bookmarked novels
-        if (viewModel.isBookmarked.value.not()) {
-            menu.findItem(R.id.action_download_all).isEnabled = false
-            menu.findItem(R.id.action_delete_all).isEnabled = false
+        if (isSelectionMode) {
+            menuInflater.inflate(R.menu.menu_chapter_selection, menu)
+        } else {
+            menuInflater.inflate(R.menu.menu_novel_detail, menu)
+            // Disable actions for non-bookmarked novels
+            if (viewModel.isBookmarked.value.not()) {
+                menu.findItem(R.id.action_download_all)?.isEnabled = false
+                menu.findItem(R.id.action_delete_all)?.isEnabled = false
+            }
         }
         return true
     }
@@ -227,7 +301,28 @@ class NovelDetailActivity : AppCompatActivity() {
                 lifecycleScope.launch { viewModel.deleteAllDownloads() }
                 true
             }
-            else -> super.onOptionsItemSelected(item)
+            R.id.action_select_all -> {
+                chapterAdapter.selectAll(); true
+            }
+            R.id.action_inverse_selection -> {
+                chapterAdapter.inverseSelection(); true
+            }
+            android.R.id.home -> {
+                if (isSelectionMode) {
+                    exitSelectionMode(); true
+                } else {
+                    onBackPressedDispatcher.onBackPressed(); true
+                }
+            }
+            else -> if (isSelectionMode) false else super.onOptionsItemSelected(item)
+        }
+    }
+
+    override fun onBackPressed() {
+        if (isSelectionMode) {
+            exitSelectionMode()
+        } else {
+            super.onBackPressed()
         }
     }
 

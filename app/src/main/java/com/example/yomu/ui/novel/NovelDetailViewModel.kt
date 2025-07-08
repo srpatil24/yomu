@@ -223,6 +223,16 @@ class NovelDetailViewModel @Inject constructor(
         novelRepository.enqueueChaptersForDownload(novel, chapters)
     }
 
+    fun enqueueDownloadSelected(chapterIds: List<String>) {
+        viewModelScope.launch {
+            val novel = _novel.value ?: return@launch
+            val chapters = _chapters.value.filter { it.id in chapterIds }
+            if (chapters.isNotEmpty()) {
+                novelRepository.enqueueChaptersForDownload(novel, chapters)
+            }
+        }
+    }
+
     suspend fun deleteAllDownloads() {
         val novel = _novel.value ?: return
         novelRepository.removeAllChapterDownloads(novel.id)
