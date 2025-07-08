@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import android.util.Log
 
 class NovelRepository(
     private val novelDao: NovelDao,
@@ -198,6 +199,91 @@ class NovelRepository(
     }
     
     // Combined operations
+    suspend fun refreshNovel(novelId: String): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            val novel = novelDao.getNovelById(novelId) ?: return@withContext Result.failure(Exception("Novel not found"))
+
+            // Update novel meta ------------------------------------------
+            val details = getNovelDetails(novel.url, novel.sourceId)
+            val updatedNovel = novel.copy(
+                title = details?.title?.takeIf { it.isNotBlank() } ?: novel.title,
+                author = details?.author?.takeIf { it.isNotBlank() } ?: novel.author,
+                coverUrl = details?.coverUrl?.takeIf { it.isNotBlank() } ?: novel.coverUrl,
+                description = details?.description ?: novel.description,
+                status = details?.status ?: novel.status,
+                genres = if (details?.genres?.isNullOrEmpty() == false) details.genres else novel.genres
+            )
+            novelDao.updateNovel(updatedNovel)
+
+            // Merge chapters ---------------------------------------------
+            val localChapters = chapterDao.getChaptersByNovelIdOnce(novelId)
+            val byUrl = localChapters.associateBy { it.url }
+            val byNum = localChapters.associateBy { it.chapterNumber }
+
+            val remote = getChapterList(novel.url, novel.sourceId)
+
+            val seenIds = mutableSetOf<String>()
+            val toInsert = mutableListOf<Chapter>()
+            val toUpdate = mutableListOf<Chapter>()
+            var deletedCount = 0
+
+            for (remoteCh in remote) {
+                val localMatchUrl = byUrl[remoteCh.url]
+                if (localMatchUrl != null) {
+                    // Same chapter via URL – maybe renumber or retitle
+                    val needUpdate = (remoteCh.chapterNumber != localMatchUrl.chapterNumber || remoteCh.title != localMatchUrl.title)
+                    if (needUpdate) {
+                        toUpdate += localMatchUrl.copy(
+                            chapterNumber = remoteCh.chapterNumber,
+                            title = remoteCh.title
+                        )
+                    }
+                    seenIds += localMatchUrl.id
+                    continue
+                }
+
+                val localMatchNum = byNum[remoteCh.chapterNumber]
+                if (localMatchNum != null) {
+                    // Number matches but URL changed (slug change)
+                    val needUpdate = (remoteCh.title != localMatchNum.title || remoteCh.url != localMatchNum.url)
+                    if (needUpdate) {
+                        toUpdate += localMatchNum.copy(title = remoteCh.title, url = remoteCh.url)
+                    }
+                    seenIds += localMatchNum.id
+                    continue
+                }
+
+                // Completely new
+                toInsert += remoteCh.copy(novelId = novelId)
+            }
+
+            // Apply DB changes
+            if (toInsert.isNotEmpty()) chapterDao.insertChapters(toInsert)
+            toUpdate.forEach { chapterDao.updateChapter(it) }
+
+            // Detect mass rewrite ( >90% unmatched ) ----------------------
+            val unmatched = localChapters.filter { it.id !in seenIds }
+            if (unmatched.size >= localChapters.size * 0.9) {
+                // treat as wholesale rewrite: delete undownloaded unmatched rows
+                val toDelete = unmatched.filter { !it.isDownloaded }
+                if (toDelete.isNotEmpty()) {
+                    toDelete.forEach { chapterDao.deleteChapter(it) }
+                    deletedCount = toDelete.size
+                }
+            }
+
+            // Update total count
+            val newTotal = chapterDao.getChapterCount(novelId)
+            novelDao.updateTotalChapters(novelId, newTotal)
+
+            Log.d("NovelRefresh", "Novel $novelId: +${toInsert.size} new, ~${toUpdate.size} updated, -$deletedCount deleted")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        }
+    }
+
     suspend fun addNovelToLibrary(novel: Novel): Result<Unit> = withContext(ioDispatcher) {
         try {
             // Get full novel details if not already in library

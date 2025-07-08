@@ -26,6 +26,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.example.yomu.util.getParcelableExtraCompat
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 @AndroidEntryPoint
 class NovelDetailActivity : AppCompatActivity() {
@@ -48,6 +49,8 @@ class NovelDetailActivity : AppCompatActivity() {
         setupRecyclerView()
         setupClickListeners()
         observeViewModel()
+
+        binding.swipeRefresh.setOnRefreshListener { viewModel.refreshNovelDetails() }
     }
 
     private fun setupToolbar() {
@@ -149,6 +152,11 @@ class NovelDetailActivity : AppCompatActivity() {
                     viewModel.isLoading.collect { isLoading ->
                         binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
                         binding.bookmarkButton.isEnabled = !isLoading
+                    }
+                }
+                launch {
+                    viewModel.isRefreshing.collect { refreshing ->
+                        binding.swipeRefresh.isRefreshing = refreshing
                     }
                 }
                 launch {

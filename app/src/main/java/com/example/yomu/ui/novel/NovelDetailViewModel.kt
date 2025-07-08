@@ -35,6 +35,9 @@ class NovelDetailViewModel @Inject constructor(
     
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing
     
     // Store initial novel data
     private var initialNovel: Novel? = null
@@ -160,8 +163,19 @@ class NovelDetailViewModel @Inject constructor(
     }
     
     fun refreshNovelDetails() {
-        val currentNovel = _novel.value ?: return
-        loadNovelDetails(currentNovel.id)
+        if (_isRefreshing.value) {
+            _error.value = "Update already in progress"
+            return
+        }
+        val novelId = _novel.value?.id ?: return
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            val res = novelRepository.refreshNovel(novelId)
+            if (res.isFailure) {
+                _error.value = res.exceptionOrNull()?.message ?: "Refresh failed"
+            }
+            _isRefreshing.value = false
+        }
     }
     
     fun clearError() {
