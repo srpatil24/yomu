@@ -5,20 +5,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import com.example.yomu.databinding.BottomSheetLibraryOptionsBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.tabs.TabLayoutMediator
-import dagger.hilt.android.AndroidEntryPoint
 
-@AndroidEntryPoint
 class LibraryOptionsBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetLibraryOptionsBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: LibraryViewModel by viewModels()
+    private val viewModel: LibraryViewModel by activityViewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -38,6 +36,9 @@ class LibraryOptionsBottomSheet : BottomSheetDialogFragment() {
     private fun setupViewPager() {
         val adapter = OptionsTabAdapter(this)
         binding.viewPager.adapter = adapter
+        
+        // Disable saving state to prevent fragment restoration issues
+        binding.viewPager.isSaveEnabled = false
 
         TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
             tab.text = when (position) {
@@ -54,7 +55,7 @@ class LibraryOptionsBottomSheet : BottomSheetDialogFragment() {
         _binding = null
     }
 
-    private class OptionsTabAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
+    private class OptionsTabAdapter(fragment: Fragment) : FragmentStateAdapter(fragment.childFragmentManager, fragment.viewLifecycleOwner.lifecycle) {
         override fun getItemCount(): Int = 3
 
         override fun createFragment(position: Int): Fragment {

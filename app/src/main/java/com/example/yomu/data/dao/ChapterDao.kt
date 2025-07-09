@@ -31,6 +31,9 @@ interface ChapterDao {
     @Query("SELECT COUNT(*) FROM chapters WHERE novelId = :novelId AND isDownloaded = 1")
     suspend fun getDownloadedChapterCount(novelId: String): Int
     
+    @Query("SELECT COUNT(*) FROM chapters WHERE novelId = :novelId AND isRead = 0")
+    suspend fun getUnreadChapterCount(novelId: String): Int
+    
     @Query("SELECT * FROM chapters WHERE novelId = :novelId AND chapterNumber > :fromChapter ORDER BY chapterNumber ASC LIMIT :limit")
     suspend fun getChaptersToDownload(novelId: String, fromChapter: Int, limit: Int): List<Chapter>
     

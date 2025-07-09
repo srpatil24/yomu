@@ -1,20 +1,21 @@
 package com.example.yomu.ui.library
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.PopupMenu
+import android.widget.PopupMenu
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.example.yomu.R
+import com.example.yomu.data.entities.Novel
 import com.example.yomu.databinding.FragmentLibraryBinding
 import com.example.yomu.ui.library.adapter.LibraryAdapter
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -25,8 +26,7 @@ class LibraryFragment : Fragment() {
     private var _binding: FragmentLibraryBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: LibraryViewModel by viewModels()
-
+    private val viewModel: LibraryViewModel by activityViewModels()
     private lateinit var adapter: LibraryAdapter
 
     override fun onCreateView(
@@ -41,14 +41,34 @@ class LibraryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupToolbar()
         setupRecyclerView()
+        setupToolbars()
         setupSwipeRefresh()
+        setupPopupMenu()
         observeViewModel()
     }
 
-    private fun setupToolbar() {
-        // Main toolbar action buttons
+    private fun setupRecyclerView() {
+        adapter = LibraryAdapter(
+            onNovelClick = { novel ->
+                // Navigate to novel detail
+                // For now, just show a toast - actual navigation will be implemented later
+                showError("Navigate to: ${novel.title}")
+            },
+            onNovelLongClick = { novel ->
+                // Handle long click (selection mode, etc.)
+                false
+            }
+        )
+        
+        binding.recyclerView.apply {
+            adapter = this@LibraryFragment.adapter
+            layoutManager = GridLayoutManager(requireContext(), 3)
+        }
+    }
+
+    private fun setupToolbars() {
+        // Main toolbar setup
         binding.btnSearch.setOnClickListener {
             enterSearchMode()
         }
@@ -57,102 +77,75 @@ class LibraryFragment : Fragment() {
             showFilterBottomSheet()
         }
 
-        binding.btnOverflow.setOnClickListener {
-            showOverflowMenu(it)
-        }
-
         // Search toolbar setup
         binding.searchToolbar.setNavigationOnClickListener {
             exitSearchMode()
         }
 
-        binding.btnSearchFilter.setOnClickListener {
-            showFilterBottomSheet()
-        }
-
-        binding.btnSearchOverflow.setOnClickListener {
-            showOverflowMenu(it)
-        }
-
         binding.searchEditText.addTextChangedListener { text ->
             viewModel.updateSearchQuery(text?.toString() ?: "")
         }
-    }
 
-    private fun enterSearchMode() {
-        viewModel.enterSearchMode()
-        
-        // Hide main toolbar and show search toolbar
-        binding.toolbar.visibility = View.GONE
-        binding.searchToolbar.visibility = View.VISIBLE
-        
-        // Focus search field and show keyboard
-        binding.searchEditText.requestFocus()
-        val inputMethodManager = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        inputMethodManager.showSoftInput(binding.searchEditText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-    }
-
-    private fun exitSearchMode() {
-        viewModel.exitSearchMode()
-        
-        // Show main toolbar and hide search toolbar
-        binding.searchToolbar.visibility = View.GONE
-        binding.toolbar.visibility = View.VISIBLE
-        
-        // Clear search and hide keyboard
-        binding.searchEditText.text?.clear()
-        val inputMethodManager = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        inputMethodManager.hideSoftInputFromWindow(binding.searchEditText.windowToken, 0)
-    }
-
-    private fun showFilterBottomSheet() {
-        val bottomSheet = LibraryOptionsBottomSheet()
-        bottomSheet.show(parentFragmentManager, "LibraryOptionsBottomSheet")
-    }
-
-    private fun showOverflowMenu(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_library_overflow, popup.menu)
-        
-        popup.setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.action_update_library -> {
-                    viewModel.refreshLibrary()
-                    true
-                }
-                R.id.action_random_entry -> {
-                    viewModel.openRandomEntry()
-                    true
-                }
-                else -> false
-            }
+        binding.btnSearchFilter.setOnClickListener {
+            showFilterBottomSheet()
         }
-        popup.show()
-    }
-
-    private fun setupRecyclerView() {
-        // Show grid with 3 columns in portrait, 5 in landscape
-        val spanCount = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) 3 else 5
-        adapter = LibraryAdapter(
-            onNovelClick = { novel ->
-                val intent = Intent(requireContext(), com.example.yomu.ui.novel.NovelDetailActivity::class.java).apply {
-                    putExtra(com.example.yomu.ui.novel.NovelDetailActivity.EXTRA_NOVEL, novel)
-                }
-                startActivity(intent)
-            },
-            onNovelLongClick = { novel ->
-                // TODO: show contextual menu – for now remove bookmark
-                viewModel.removeFromLibrary(novel)
-                true
-            }
-        )
-        binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), spanCount)
-        binding.recyclerView.adapter = adapter
     }
 
     private fun setupSwipeRefresh() {
         binding.swipeRefresh.setOnRefreshListener {
             viewModel.refreshLibrary()
+        }
+    }
+
+    private fun setupPopupMenu() {
+        binding.btnOverflow.setOnClickListener { view ->
+            val popup = PopupMenu(requireContext(), view)
+            popup.menuInflater.inflate(R.menu.library_overflow_menu, popup.menu)
+            
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    R.id.action_update_library -> {
+                        viewModel.refreshLibrary()
+                        true
+                    }
+                    R.id.action_open_random -> {
+                        viewModel.openRandomEntry()
+                        true
+                    }
+                    R.id.action_add_sample_novels -> {
+                        viewModel.addSampleNovels()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            
+            popup.show()
+        }
+        
+        binding.btnSearchOverflow.setOnClickListener { view ->
+            val popup = PopupMenu(requireContext(), view)
+            popup.menuInflater.inflate(R.menu.library_overflow_menu, popup.menu)
+            
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    R.id.action_update_library -> {
+                        viewModel.refreshLibrary()
+                        true
+                    }
+                    R.id.action_open_random -> {
+                        viewModel.openRandomEntry()
+                        true
+                    }
+                    R.id.action_add_sample_novels -> {
+                        viewModel.addSampleNovels()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            
+            popup.show()
         }
     }
 
@@ -165,27 +158,98 @@ class LibraryFragment : Fragment() {
         }
 
         lifecycleScope.launch {
-            viewModel.isRefreshing.collectLatest { refreshing ->
-                binding.swipeRefresh.isRefreshing = refreshing
+            viewModel.isSearchMode.collectLatest { isSearchMode ->
+                updateToolbarVisibility(isSearchMode)
             }
         }
 
         lifecycleScope.launch {
-            viewModel.error.collectLatest { err ->
-                err?.let {
-                    android.widget.Toast.makeText(requireContext(), it, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.isRefreshing.collectLatest { isRefreshing ->
+                binding.swipeRefresh.isRefreshing = isRefreshing
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.error.collectLatest { error ->
+                error?.let {
+                    showError(it)
                     viewModel.clearError()
                 }
             }
         }
 
         lifecycleScope.launch {
-            viewModel.isSearchMode.collectLatest { isSearchMode ->
-                if (!isSearchMode && binding.searchToolbar.visibility == View.VISIBLE) {
-                    exitSearchMode()
+            viewModel.randomNovelToOpen.collectLatest { novel ->
+                novel?.let {
+                    // Navigate to the random novel
+                    navigateToNovel(it)
+                    viewModel.clearRandomNovel()
                 }
             }
         }
+
+        lifecycleScope.launch {
+            viewModel.gridColumns.collectLatest { columns ->
+                updateGridColumns(columns)
+            }
+        }
+    }
+
+    private fun enterSearchMode() {
+        viewModel.enterSearchMode()
+    }
+
+    private fun exitSearchMode() {
+        viewModel.exitSearchMode()
+        binding.searchEditText.setText("")
+        binding.searchEditText.clearFocus()
+        hideKeyboard()
+    }
+
+    private fun updateToolbarVisibility(isSearchMode: Boolean) {
+        if (isSearchMode) {
+            binding.toolbar.visibility = View.GONE
+            binding.searchToolbar.visibility = View.VISIBLE
+            binding.searchEditText.requestFocus()
+            showKeyboard()
+        } else {
+            binding.toolbar.visibility = View.VISIBLE
+            binding.searchToolbar.visibility = View.GONE
+        }
+    }
+
+    private fun updateGridColumns(columns: Int) {
+        binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), columns)
+    }
+
+    private fun navigateToNovel(novel: Novel) {
+        // TODO: Implement proper navigation to novel detail
+        // For now, show a toast indicating which novel would open
+        showError("Opening: ${novel.title}")
+    }
+
+    private fun showFilterBottomSheet() {
+        // Check if a bottom sheet is already showing
+        if (parentFragmentManager.findFragmentByTag("library_options") != null) {
+            return
+        }
+        
+        val bottomSheet = LibraryOptionsBottomSheet()
+        bottomSheet.show(parentFragmentManager, "library_options")
+    }
+
+    private fun showKeyboard() {
+        val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(binding.searchEditText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun hideKeyboard() {
+        val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.hideSoftInputFromWindow(binding.searchEditText.windowToken, 0)
+    }
+
+    private fun showError(message: String) {
+        android.widget.Toast.makeText(requireContext(), message, android.widget.Toast.LENGTH_LONG).show()
     }
 
     override fun onDestroyView() {

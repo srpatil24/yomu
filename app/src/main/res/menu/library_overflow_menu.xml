@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_update_library"
+        android:title="Update Library"
+        android:icon="@drawable/ic_refresh_24" />
+    
+    <item
+        android:id="@+id/action_open_random"
+        android:title="Open Random Entry"
+        android:icon="@drawable/ic_shuffle_24" />
+    
+    <item
+        android:id="@+id/action_add_sample_novels"
+        android:title="Add Sample Novels (Debug)"
+        android:icon="@drawable/ic_add_24" />
+</menu> 

@@ -5,17 +5,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import com.example.yomu.databinding.TabLibraryFilterBinding
-import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
-@AndroidEntryPoint
 class LibraryFilterTabFragment : Fragment() {
 
     private var _binding: TabLibraryFilterBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: LibraryViewModel by viewModels({ requireParentFragment() })
+    private val viewModel: LibraryViewModel by activityViewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -29,21 +30,47 @@ class LibraryFilterTabFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupFilterOptions()
+        setupFilterListeners()
+        observeFilterStates()
     }
 
-    private fun setupFilterOptions() {
-        // Set up click listeners for filter checkboxes
-        binding.filterDownloaded.setOnCheckedChangeListener { _, isChecked ->
-            // TODO: Implement downloaded filter
+    private fun setupFilterListeners() {
+        binding.checkboxDownloaded.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setDownloadedFilter(isChecked)
         }
 
-        binding.filterUnread.setOnCheckedChangeListener { _, isChecked ->
-            // TODO: Implement unread filter
+        binding.checkboxUnread.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setUnreadFilter(isChecked)
         }
 
-        binding.filterStarted.setOnCheckedChangeListener { _, isChecked ->
-            // TODO: Implement started filter
+        binding.checkboxStarted.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setStartedFilter(isChecked)
+        }
+    }
+
+    private fun observeFilterStates() {
+        lifecycleScope.launch {
+            viewModel.showDownloaded.collectLatest { isChecked ->
+                if (binding.checkboxDownloaded.isChecked != isChecked) {
+                    binding.checkboxDownloaded.isChecked = isChecked
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showUnread.collectLatest { isChecked ->
+                if (binding.checkboxUnread.isChecked != isChecked) {
+                    binding.checkboxUnread.isChecked = isChecked
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showStarted.collectLatest { isChecked ->
+                if (binding.checkboxStarted.isChecked != isChecked) {
+                    binding.checkboxStarted.isChecked = isChecked
+                }
+            }
         }
     }
 

@@ -468,8 +468,31 @@ class NovelRepository(
         if (chapterIds.isNotEmpty()) chapterDao.setChaptersReadStatus(chapterIds, isRead)
     }
 
+    // ---- Library filtering and sorting support methods ----
+    suspend fun getDownloadedChapterCount(novelId: String): Int = withContext(ioDispatcher) {
+        chapterDao.getDownloadedChapterCount(novelId)
+    }
+
+    suspend fun getUnreadChapterCount(novelId: String): Int = withContext(ioDispatcher) {
+        chapterDao.getUnreadChapterCount(novelId)
+    }
+
+    suspend fun hasReadingHistory(novelId: String): Boolean = withContext(ioDispatcher) {
+        val history = getLastReadingSession(novelId)
+        history != null
+    }
+
+    suspend fun getLastReadTimestamp(novelId: String): Long? = withContext(ioDispatcher) {
+        val history = getLastReadingSession(novelId)
+        history?.timestamp
+    }
+
+    fun getLibraryNovels(): Flow<List<Novel>> {
+        return getBookmarkedNovels()
+    }
+
     // Download queue observation
-    fun getQueuedChapterIdsByNovel(novelId: String): kotlinx.coroutines.flow.Flow<List<String>> {
+    fun getQueuedChapterIdsByNovel(novelId: String): Flow<List<String>> {        
         return downloadTaskDao.getChapterIdsByNovel(novelId)
     }
 } 

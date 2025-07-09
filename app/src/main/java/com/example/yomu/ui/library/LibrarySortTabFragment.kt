@@ -6,28 +6,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import com.example.yomu.R
 import com.example.yomu.databinding.TabLibrarySortBinding
-import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
-@AndroidEntryPoint
 class LibrarySortTabFragment : Fragment() {
 
     private var _binding: TabLibrarySortBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: LibraryViewModel by viewModels({ requireParentFragment() })
+    private val viewModel: LibraryViewModel by activityViewModels()
 
-    private var currentSortOption: SortOption = SortOption.ALPHABETICALLY
+    private var currentSortOption: LibraryViewModel.SortOption = LibraryViewModel.SortOption.ALPHABETICALLY
     private var isAscending: Boolean = true
-
-    private enum class SortOption {
-        ALPHABETICALLY,
-        TOTAL_CHAPTERS,
-        LAST_READ,
-        UNREAD_COUNT
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,28 +36,33 @@ class LibrarySortTabFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupSortOptions()
+        observeSortStates()
         updateArrowVisibility()
     }
 
     private fun setupSortOptions() {
         binding.sortAlphabetically.setOnClickListener {
-            handleSortClick(SortOption.ALPHABETICALLY, binding.sortAlphabeticallyArrow)
+            handleSortClick(LibraryViewModel.SortOption.ALPHABETICALLY, binding.sortAlphabeticallyArrow)
         }
 
         binding.sortTotalChapters.setOnClickListener {
-            handleSortClick(SortOption.TOTAL_CHAPTERS, binding.sortTotalChaptersArrow)
+            handleSortClick(LibraryViewModel.SortOption.TOTAL_CHAPTERS, binding.sortTotalChaptersArrow)
         }
 
         binding.sortLastRead.setOnClickListener {
-            handleSortClick(SortOption.LAST_READ, binding.sortLastReadArrow)
+            handleSortClick(LibraryViewModel.SortOption.LAST_READ, binding.sortLastReadArrow)
         }
 
         binding.sortUnreadCount.setOnClickListener {
-            handleSortClick(SortOption.UNREAD_COUNT, binding.sortUnreadCountArrow)
+            handleSortClick(LibraryViewModel.SortOption.UNREAD_COUNT, binding.sortUnreadCountArrow)
+        }
+
+        binding.sortDateAdded.setOnClickListener {
+            handleSortClick(LibraryViewModel.SortOption.DATE_ADDED, binding.sortDateAddedArrow)
         }
     }
 
-    private fun handleSortClick(option: SortOption, arrowView: ImageView) {
+    private fun handleSortClick(option: LibraryViewModel.SortOption, arrowView: ImageView) {
         if (currentSortOption == option) {
             // Same option clicked - toggle direction
             isAscending = !isAscending
@@ -76,8 +75,9 @@ class LibrarySortTabFragment : Fragment() {
         updateArrowVisibility()
         updateArrowDirection(arrowView)
 
-        // TODO: Apply sorting logic
-        applySorting(option, isAscending)
+        // Apply sorting logic
+        viewModel.setSortOption(option)
+        viewModel.setSortDirection(isAscending)
     }
 
     private fun updateArrowVisibility() {
@@ -86,13 +86,15 @@ class LibrarySortTabFragment : Fragment() {
         binding.sortTotalChaptersArrow.visibility = View.INVISIBLE
         binding.sortLastReadArrow.visibility = View.INVISIBLE
         binding.sortUnreadCountArrow.visibility = View.INVISIBLE
+        binding.sortDateAddedArrow.visibility = View.INVISIBLE
 
         // Show arrow for current sort option
         val currentArrow = when (currentSortOption) {
-            SortOption.ALPHABETICALLY -> binding.sortAlphabeticallyArrow
-            SortOption.TOTAL_CHAPTERS -> binding.sortTotalChaptersArrow
-            SortOption.LAST_READ -> binding.sortLastReadArrow
-            SortOption.UNREAD_COUNT -> binding.sortUnreadCountArrow
+            LibraryViewModel.SortOption.ALPHABETICALLY -> binding.sortAlphabeticallyArrow
+            LibraryViewModel.SortOption.TOTAL_CHAPTERS -> binding.sortTotalChaptersArrow
+            LibraryViewModel.SortOption.LAST_READ -> binding.sortLastReadArrow
+            LibraryViewModel.SortOption.UNREAD_COUNT -> binding.sortUnreadCountArrow
+            LibraryViewModel.SortOption.DATE_ADDED -> binding.sortDateAddedArrow
         }
         currentArrow.visibility = View.VISIBLE
     }
@@ -106,9 +108,36 @@ class LibrarySortTabFragment : Fragment() {
         arrowView.setImageResource(arrowResource)
     }
 
-    private fun applySorting(option: SortOption, ascending: Boolean) {
-        // TODO: Implement actual sorting logic
-        // This will be handled by the ViewModel
+    private fun observeSortStates() {
+        lifecycleScope.launch {
+            viewModel.sortOption.collectLatest { sortOption ->
+                if (currentSortOption != sortOption) {
+                    currentSortOption = sortOption
+                    updateArrowVisibility()
+                    updateCurrentArrowDirection()
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.sortAscending.collectLatest { ascending ->
+                if (isAscending != ascending) {
+                    isAscending = ascending
+                    updateCurrentArrowDirection()
+                }
+            }
+        }
+    }
+
+    private fun updateCurrentArrowDirection() {
+        val currentArrow = when (currentSortOption) {
+            LibraryViewModel.SortOption.ALPHABETICALLY -> binding.sortAlphabeticallyArrow
+            LibraryViewModel.SortOption.TOTAL_CHAPTERS -> binding.sortTotalChaptersArrow
+            LibraryViewModel.SortOption.LAST_READ -> binding.sortLastReadArrow
+            LibraryViewModel.SortOption.UNREAD_COUNT -> binding.sortUnreadCountArrow
+            LibraryViewModel.SortOption.DATE_ADDED -> binding.sortDateAddedArrow
+        }
+        updateArrowDirection(currentArrow)
     }
 
     override fun onDestroyView() {
