@@ -1,41 +1,69 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Dark theme for the application -->
     <style name="Theme.Yomu" parent="Theme.Material3.DayNight">
         <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
-        <item name="colorOnPrimary">@color/black</item>
+        <item name="colorPrimary">@color/red_primary</item>
+        <item name="colorPrimaryVariant">@color/red_primary_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
         <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_200</item>
-        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorSecondary">@color/red_accent</item>
+        <item name="colorSecondaryVariant">@color/red_primary_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
         <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Material 3 attributes -->
-        <item name="colorSurface">@color/black</item>
-        <item name="colorOnSurface">@color/white</item>
-        <item name="android:colorBackground">@color/black</item>
-        <item name="colorOnBackground">@color/white</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <!-- Material 3 attributes for dark mode -->
+        <item name="colorSurface">@color/surface_dark</item>
+        <item name="colorOnSurface">@color/on_surface_dark</item>
+        <item name="android:colorBackground">@color/background_dark</item>
+        <item name="colorOnBackground">@color/on_background_dark</item>
         <item name="colorOutline">@color/progress_unread</item>
         <item name="colorOutlineVariant">@color/progress_unread</item>
-        <!-- ActionBar style -->
-        <item name="actionBarStyle">@style/Widget.Yomu.ActionBar</item>
-        <item name="actionBarTheme">@style/ThemeOverlay.Yomu.ActionBar</item>
+        <!-- Text appearances -->
+        <item name="textAppearanceHeadline6">@style/TextAppearance.Material3.HeadlineMedium</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.Material3.BodyLarge</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.Material3.BodyMedium</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.Material3.BodySmall</item>
     </style>
 
-    <!-- NoActionBar dark variant -->
+    <!-- Dark reader theme -->
+    <style name="Theme.Yomu.Reader" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/red_primary</item>
+        <item name="colorPrimaryVariant">@color/red_primary_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">@color/red_accent</item>
+        <item name="colorSecondaryVariant">@color/red_primary_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <!-- Material 3 attributes -->
+        <item name="colorSurface">@color/surface_dark</item>
+        <item name="colorOnSurface">@color/on_surface_dark</item>
+        <item name="android:colorBackground">@color/background_dark</item>
+        <item name="colorOnBackground">@color/on_background_dark</item>
+        <item name="colorOutline">@color/progress_unread</item>
+        <item name="colorOutlineVariant">@color/progress_unread</item>
+        <!-- Reader-specific theme customizations -->
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@color/background_dark</item>
+    </style>
+
     <style name="Theme.Yomu.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:colorBackground">@color/black</item>
-        <item name="colorSurface">@color/black</item>
-        <item name="colorOnSurface">@color/white</item>
-        <item name="colorOnBackground">@color/white</item>
-    </style>
-
-    <!-- Reader dark variant -->
-    <style name="Theme.Yomu.Reader" parent="Theme.Yomu.NoActionBar">
-        <item name="android:colorBackground">@color/black</item>
-        <item name="colorSurface">@color/black</item>
-        <item name="colorOnSurface">@color/white</item>
-        <item name="colorOnBackground">@color/white</item>
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/red_primary</item>
+        <item name="colorPrimaryVariant">@color/red_primary_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">@color/red_accent</item>
+        <item name="colorSecondaryVariant">@color/red_primary_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <!-- Material 3 attributes for dark mode -->
+        <item name="colorSurface">@color/surface_dark</item>
+        <item name="colorOnSurface">@color/on_surface_dark</item>
+        <item name="android:colorBackground">@color/background_dark</item>
+        <item name="colorOnBackground">@color/on_background_dark</item>
+        <item name="colorOutline">@color/progress_unread</item>
+        <item name="colorOutlineVariant">@color/progress_unread</item>
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">@color/black</item>
     </style>
 </resources>

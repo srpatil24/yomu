@@ -31,13 +31,24 @@ class HistoryFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHistoryBinding.inflate(inflater, container, false)
-        // Fragment contributes its own options menu (Clear history action)
-        setHasOptionsMenu(true)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        
+        setupToolbar()
+        setupRecyclerView()
+        observeViewModel()
+    }
+
+    private fun setupToolbar() {
+        binding.btnClearHistory.setOnClickListener {
+            viewModel.clearAll()
+        }
+    }
+
+    private fun setupRecyclerView() {
         adapter = HistoryAdapter(
             onCoverClick = { item ->
                 // Open novel details when cover clicked
@@ -70,23 +81,14 @@ class HistoryFragment : Fragment() {
         )
         binding.historyRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.historyRecycler.adapter = adapter
+    }
 
+    private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.items.collectLatest { list ->
                 adapter.submitList(list)
                 binding.historyEmpty.isVisible = list.isEmpty()
             }
-        }
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.menu_history, menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when(item.itemId) {
-            R.id.action_clear_history -> { viewModel.clearAll(); true }
-            else -> super.onOptionsItemSelected(item)
         }
     }
 

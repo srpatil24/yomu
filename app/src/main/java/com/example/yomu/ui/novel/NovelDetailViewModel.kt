@@ -163,6 +163,16 @@ class NovelDetailViewModel @Inject constructor(
     }
     
     fun refreshNovelDetails() {
+        val novel = _novel.value ?: return
+        
+        // Schedule background update
+        novelRepository.scheduleNovelUpdate(novel.id, novel.title)
+        
+        // Set a flag to show success message
+        _error.value = "Update queued for ${novel.title}"
+    }
+    
+    fun refreshNovelDetailsImmediate() {
         if (_isRefreshing.value) {
             _error.value = "Update already in progress"
             return

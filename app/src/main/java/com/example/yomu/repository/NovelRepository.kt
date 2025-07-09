@@ -319,9 +319,10 @@ class NovelRepository(
             if (toInsert.isNotEmpty()) chapterDao.insertChapters(toInsert)
             toUpdate.forEach { chapterDao.updateChapter(it) }
 
-            // Detect mass rewrite ( >90% unmatched ) ----------------------
+            // Detect mass rewrite (only if remote chapters < local chapters AND >90% unmatched)
+            // This prevents deletion when new chapters are added through pagination
             val unmatched = localChapters.filter { it.id !in seenIds }
-            if (unmatched.size >= localChapters.size * 0.9) {
+            if (remote.size < localChapters.size && unmatched.size >= localChapters.size * 0.9) {
                 // treat as wholesale rewrite: delete undownloaded unmatched rows
                 val toDelete = unmatched.filter { !it.isDownloaded }
                 if (toDelete.isNotEmpty()) {
@@ -424,6 +425,26 @@ class NovelRepository(
     suspend fun removeAllChapterDownloads(novelId: String) = withContext(ioDispatcher) {
         downloadTaskDao.deleteByNovel(novelId)
         chapterDao.clearDownloadsByNovel(novelId)
+    }
+
+    // Novel update scheduling
+    fun scheduleNovelUpdate(novelId: String, novelTitle: String) {
+        val data = androidx.work.Data.Builder()
+            .putString(com.example.yomu.worker.NovelUpdateWorker.KEY_NOVEL_ID, novelId)
+            .putString(com.example.yomu.worker.NovelUpdateWorker.KEY_NOVEL_TITLE, novelTitle)
+            .build()
+        
+        val request = androidx.work.OneTimeWorkRequestBuilder<com.example.yomu.worker.NovelUpdateWorker>()
+            .setInputData(data)
+            .setConstraints(
+                androidx.work.Constraints.Builder()
+                    .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+        
+        androidx.work.WorkManager.getInstance(appContext)
+            .enqueueUniqueWork("novel_update_$novelId", androidx.work.ExistingWorkPolicy.REPLACE, request)
     }
 
     // Worker scheduling will be implemented in App module entry point with WorkManager

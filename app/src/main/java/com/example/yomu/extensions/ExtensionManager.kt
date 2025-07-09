@@ -52,8 +52,7 @@ class ExtensionManager(
         extensionScope.launch {
             _isLoading.value = true
             try {
-                // Ensure example extensions are created on first launch
-                createExampleExtensions()
+                // Skip installing built-in example extensions so the app ships with zero bundled sources.
 
                 val sources = mutableMapOf<String, ExtensionSource>()
                 
