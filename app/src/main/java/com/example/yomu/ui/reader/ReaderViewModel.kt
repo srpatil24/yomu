@@ -168,9 +168,13 @@ class ReaderViewModel @Inject constructor(
 
     fun updateScrollPosition(scrollY: Int, progressPercent: Int) {
         val currentChapter = _currentChapter.value ?: return
-        
+
         lastScrollPos = scrollY
-        
+
+        // We intentionally avoid mutating _currentChapter or _chapterList here to prevent constant
+        // emissions that would cause the WebView to reload (jitter). Scroll position is preserved in
+        // memory via lastScrollPos and persisted when the reader pauses/exits.
+
         // Update progress in navigation state
         val updatedState = _navigationState.value.copy(
             progressText = "Chapter ${currentChapter.chapterNumber} • ${progressPercent}%"

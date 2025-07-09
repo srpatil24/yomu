@@ -107,6 +107,12 @@ class ReaderPagerFragment : Fragment() {
                     contentView?.let { webView ->
                         val css = ReaderThemeUtil.getEffectiveCss(requireContext())
                         ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(chapter.content), css)
+
+                        // Ensure we return to the previous scroll position after reloading content.
+                        webView.post {
+                            val y = chapter.scrollPosition
+                            if (y > 0) webView.scrollTo(0, y)
+                        }
                     }
                 }
             }
@@ -140,5 +146,15 @@ class ReaderPagerFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         contentView = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // When returning from background, WebView sometimes resets to the top. Force-restore
+        // the last known scroll Y for this chapter.
+        val y = viewModel.currentChapter.value?.scrollPosition ?: scrollPosition
+        if (y > 0) {
+            contentView?.post { contentView?.scrollTo(0, y) }
+        }
     }
 } 
