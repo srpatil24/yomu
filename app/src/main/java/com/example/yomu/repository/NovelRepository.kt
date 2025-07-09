@@ -438,6 +438,15 @@ class NovelRepository(
             .enqueueUniqueWork("download_ext_$extensionId", androidx.work.ExistingWorkPolicy.KEEP, request)
     }
 
+    // ---- Read status operations ----
+    suspend fun setChapterReadStatus(chapterId: String, isRead: Boolean) = withContext(ioDispatcher) {
+        chapterDao.setChapterReadStatus(chapterId, isRead)
+    }
+
+    suspend fun setChaptersReadStatus(chapterIds: List<String>, isRead: Boolean) = withContext(ioDispatcher) {
+        if (chapterIds.isNotEmpty()) chapterDao.setChaptersReadStatus(chapterIds, isRead)
+    }
+
     // Download queue observation
     fun getQueuedChapterIdsByNovel(novelId: String): kotlinx.coroutines.flow.Flow<List<String>> {
         return downloadTaskDao.getChapterIdsByNovel(novelId)

@@ -77,6 +77,12 @@ class ChapterListAdapter(
                 // selection background
                 val bg = if (chapter.id in selectedIds) R.color.selectionHighlight else android.R.color.transparent
                 root.setBackgroundResource(bg)
+
+                // Dim read chapters (text + icon) for clarity
+                val alpha = if (chapter.isRead) 0.4f else 1f
+                chapterTitle.alpha = alpha
+                chapterDownloadIcon.alpha = alpha
+                root.alpha = 1f
             }
         }
 

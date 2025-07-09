@@ -94,7 +94,13 @@ class NovelDetailActivity : AppCompatActivity() {
             val novel = viewModel.novel.value ?: return@setOnClickListener
             lifecycleScope.launch {
                 val lastChapterId = viewModel.getLastReadChapterId()
-                val targetChapterId = lastChapterId ?: viewModel.chapters.value.firstOrNull()?.id
+                val targetChapterId = if (lastChapterId != null) {
+                    lastChapterId
+                } else {
+                    // Find first unread chapter
+                    viewModel.chapters.value.firstOrNull { !it.isRead }?.id
+                        ?: viewModel.chapters.value.firstOrNull()?.id
+                }
                 if (targetChapterId != null) {
                     val intent = Intent(this@NovelDetailActivity, ReaderActivity::class.java).apply {
                         putExtra(ReaderActivity.EXTRA_NOVEL_ID, novel.id)
@@ -190,10 +196,14 @@ class NovelDetailActivity : AppCompatActivity() {
                 exitSelectionMode()
             }
             actionMarkRead.setOnClickListener {
-                Snackbar.make(binding.root, "Mark read not implemented", Snackbar.LENGTH_SHORT).show()
+                val ids = chapterAdapter.getSelectedChapterIds()
+                viewModel.setChaptersReadStatus(ids, true)
+                exitSelectionMode()
             }
             actionMarkUnread.setOnClickListener {
-                Snackbar.make(binding.root, "Mark unread not implemented", Snackbar.LENGTH_SHORT).show()
+                val ids = chapterAdapter.getSelectedChapterIds()
+                viewModel.setChaptersReadStatus(ids, false)
+                exitSelectionMode()
             }
         }
     }

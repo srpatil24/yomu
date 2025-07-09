@@ -237,4 +237,11 @@ class NovelDetailViewModel @Inject constructor(
         val novel = _novel.value ?: return
         novelRepository.removeAllChapterDownloads(novel.id)
     }
+
+    // --- Read status helpers ---
+    fun setChaptersReadStatus(chapterIds: List<String>, isRead: Boolean) {
+        viewModelScope.launch {
+            novelRepository.setChaptersReadStatus(chapterIds, isRead)
+        }
+    }
 } 

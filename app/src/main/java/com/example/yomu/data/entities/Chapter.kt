@@ -32,5 +32,6 @@ data class Chapter(
     val dateUploaded: Long = 0L,
     val dateDownloaded: Long = 0L,
     val wordCount: Int = 0,
-    val scrollPosition: Int = 0
+    val scrollPosition: Int = 0,
+    val isRead: Boolean = false
 ) : Parcelable 

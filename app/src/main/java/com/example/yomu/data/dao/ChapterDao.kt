@@ -54,6 +54,13 @@ interface ChapterDao {
     
     @Query("UPDATE chapters SET isDownloaded = 0, content = '' WHERE novelId = :novelId AND isDownloaded = 1")
     suspend fun clearDownloadsByNovel(novelId: String)
+
+    // --- Read status helpers ---
+    @Query("UPDATE chapters SET isRead = :isRead WHERE id = :chapterId")
+    suspend fun setChapterReadStatus(chapterId: String, isRead: Boolean)
+
+    @Query("UPDATE chapters SET isRead = :isRead WHERE id IN (:chapterIds)")
+    suspend fun setChaptersReadStatus(chapterIds: List<String>, isRead: Boolean)
     
     @Delete
     suspend fun deleteChapter(chapter: Chapter)

@@ -26,7 +26,7 @@ import com.example.yomu.data.entities.RepoExtensionCrossRef
         TrackedRepo::class,
         RepoExtensionCrossRef::class
     ],
-    version = 4
+    version = 5
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -87,6 +87,15 @@ abstract class AppDatabase : RoomDatabase() {
                         )
                     """.trimIndent()
                 )
+            }
+        }
+
+        /**
+         * Adds the isRead column to the chapters table to track read/unread status.
+         */
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE chapters ADD COLUMN `isRead` INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

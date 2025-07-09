@@ -56,6 +56,8 @@ class ReaderViewModel @Inject constructor(
     private var currentChapterIndex: Int = 0
     private var readingStartTime: Long = 0
     private var lastScrollPos: Int = 0
+    private var readMarked: Boolean = false
+    private var lastProgressPercent: Int = 0
 
     // Font zoom percentage (WebView textZoom).
     private val prefs = appContext.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE)
@@ -97,6 +99,7 @@ class ReaderViewModel @Inject constructor(
                         }
                         updateNavigationState()
                         recordReadingSession(chapter)
+                        readMarked = chapter.isRead
                     } else {
                         _error.value = "Chapter not found"
                     }
@@ -176,10 +179,20 @@ class ReaderViewModel @Inject constructor(
         // memory via lastScrollPos and persisted when the reader pauses/exits.
 
         // Update progress in navigation state
+        lastProgressPercent = progressPercent
+
         val updatedState = _navigationState.value.copy(
             progressText = "Chapter ${currentChapter.chapterNumber} • ${progressPercent}%"
         )
         _navigationState.value = updatedState
+
+        // Mark as read if near the bottom (>=95%) and not already marked.
+        if (!readMarked && progressPercent >= 95) {
+            readMarked = true
+            viewModelScope.launch {
+                novelRepository.setChapterReadStatus(currentChapter.id, true)
+            }
+        }
     }
 
     fun saveReadingProgress() {
@@ -195,6 +208,12 @@ class ReaderViewModel @Inject constructor(
             // Update novel's last read chapter and scroll position in DB
             novelRepository.updateReadingProgress(novel.id, chapter.chapterNumber)
             novelRepository.updateScrollPosition(chapter.id, scrollPos)
+
+            // Mark as read if user read most of the chapter (>90%)
+            if (lastProgressPercent >= 90 && !readMarked) {
+                readMarked = true
+                novelRepository.setChapterReadStatus(chapter.id, true)
+            }
             
             // Save detailed reading history
             val readingTime = System.currentTimeMillis() - readingStartTime
@@ -215,6 +234,8 @@ class ReaderViewModel @Inject constructor(
     private fun recordReadingSession(chapter: Chapter) {
         readingStartTime = System.currentTimeMillis()
         lastScrollPos = chapter.scrollPosition
+        lastProgressPercent = 0
+        readMarked = chapter.isRead
         
         viewModelScope.launch {
             // Update novel's last read timestamp
@@ -255,6 +276,7 @@ class ReaderViewModel @Inject constructor(
                 _isLoading.value = false
                 updateNavigationState()
                 recordReadingSession(chapter)
+                readMarked = chapter.isRead
             }
         }
     }
