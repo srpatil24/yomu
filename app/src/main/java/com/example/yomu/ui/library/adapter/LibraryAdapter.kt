@@ -15,10 +15,18 @@ import com.example.yomu.databinding.ItemLibraryNovelBinding
 import com.example.yomu.databinding.ItemLibraryNovelCompactBinding
 import com.example.yomu.databinding.ItemLibraryNovelCoverOnlyBinding
 import com.example.yomu.databinding.ItemLibraryNovelListBinding
+import com.example.yomu.repository.NovelRepository
 import com.example.yomu.ui.library.LibraryViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.example.yomu.util.SourceIconUtil
 import com.example.yomu.ui.reader.ReaderActivity
 
 class LibraryAdapter(
+    private val novelRepository: NovelRepository,
+    private val scope: CoroutineScope,
     private val onNovelClick: (Novel) -> Unit,
     private val onNovelLongClick: (Novel) -> Boolean
 ) : ListAdapter<Novel, RecyclerView.ViewHolder>(NovelDiffCallback()) {
@@ -113,19 +121,13 @@ class LibraryAdapter(
 
                 loadCoverImage(novelCover, novel.coverUrl)
 
-                // Handle unread badge
-                val unreadCount = calculateUnreadChapters(novel)
-                if (showUnreadBadges && unreadCount > 0) {
-                    unreadBadge.text = unreadCount.toString()
-                    unreadBadge.visibility = View.VISIBLE
-                } else {
-                    unreadBadge.visibility = View.GONE
-                }
+                // Handle unread badge (may require async fetch)
+                displayUnreadBadge(this@ComfortableViewHolder, novel, unreadBadge)
 
                 // Handle source icon
                 if (showSourceIcon) {
                     sourceIcon.visibility = View.VISIBLE
-                    loadSourceIcon(sourceIcon, novel.sourceId)
+                    SourceIconUtil.loadSourceIcon(sourceIcon, novel)
                 } else {
                     sourceIcon.visibility = View.GONE
                 }
@@ -165,18 +167,12 @@ class LibraryAdapter(
                 loadCoverImage(novelCover, novel.coverUrl)
 
                 // Handle unread badge
-                val unreadCount = calculateUnreadChapters(novel)
-                if (showUnreadBadges && unreadCount > 0) {
-                    unreadBadge.text = unreadCount.toString()
-                    unreadBadge.visibility = View.VISIBLE
-                } else {
-                    unreadBadge.visibility = View.GONE
-                }
+                displayUnreadBadge(this@CompactViewHolder, novel, unreadBadge)
 
                 // Handle source icon
                 if (showSourceIcon) {
                     sourceIcon.visibility = View.VISIBLE
-                    loadSourceIcon(sourceIcon, novel.sourceId)
+                    SourceIconUtil.loadSourceIcon(sourceIcon, novel)
                 } else {
                     sourceIcon.visibility = View.GONE
                 }
@@ -215,18 +211,12 @@ class LibraryAdapter(
                 loadCoverImage(novelCover, novel.coverUrl)
 
                 // Handle unread badge
-                val unreadCount = calculateUnreadChapters(novel)
-                if (showUnreadBadges && unreadCount > 0) {
-                    unreadBadge.text = unreadCount.toString()
-                    unreadBadge.visibility = View.VISIBLE
-                } else {
-                    unreadBadge.visibility = View.GONE
-                }
+                displayUnreadBadge(this@CoverOnlyViewHolder, novel, unreadBadge)
 
                 // Handle source icon
                 if (showSourceIcon) {
                     sourceIcon.visibility = View.VISIBLE
-                    loadSourceIcon(sourceIcon, novel.sourceId)
+                    SourceIconUtil.loadSourceIcon(sourceIcon, novel)
                 } else {
                     sourceIcon.visibility = View.GONE
                 }
@@ -267,18 +257,12 @@ class LibraryAdapter(
                 loadCoverImage(novelCover, novel.coverUrl)
 
                 // Handle unread badge
-                val unreadCount = calculateUnreadChapters(novel)
-                if (showUnreadBadges && unreadCount > 0) {
-                    unreadBadge.text = unreadCount.toString()
-                    unreadBadge.visibility = View.VISIBLE
-                } else {
-                    unreadBadge.visibility = View.GONE
-                }
+                displayUnreadBadge(this@ListViewHolder, novel, unreadBadge)
 
                 // Handle source icon
                 if (showSourceIcon) {
                     sourceIcon.visibility = View.VISIBLE
-                    loadSourceIcon(sourceIcon, novel.sourceId)
+                    SourceIconUtil.loadSourceIcon(sourceIcon, novel)
                 } else {
                     sourceIcon.visibility = View.GONE
                 }
@@ -305,34 +289,55 @@ class LibraryAdapter(
             .into(imageView)
     }
 
-    private fun loadSourceIcon(imageView: android.widget.ImageView, sourceId: String) {
-        // Try to load favicon from the source URL
-        val faviconUrl = if (sourceId.isNotEmpty()) {
-            "https://www.google.com/s2/favicons?sz=64&domain=${sourceId}"
-        } else {
-            null
-        }
-        
-        Glide.with(imageView.context)
-            .load(faviconUrl)
-            .placeholder(R.drawable.placeholder_source_icon)
-            .error(R.drawable.placeholder_source_icon)
-            .transition(DrawableTransitionOptions.withCrossFade())
-            .into(imageView)
+    // Simple synchronous calculation based on cached fields
+    private fun calculateUnreadChaptersQuick(novel: Novel): Int {
+        return if (novel.totalChapters > 0) {
+            kotlin.math.max(0, novel.totalChapters - novel.lastChapterRead)
+        } else 0
     }
 
-    private fun calculateUnreadChapters(novel: Novel): Int {
-        val unreadCount = if (novel.totalChapters > 0) {
-            maxOf(0, novel.totalChapters - novel.lastChapterRead)
-        } else {
-            0
+    private val unreadCache = mutableMapOf<String, Int>()
+
+    private fun displayUnreadBadge(
+        viewHolder: RecyclerView.ViewHolder,
+        novel: Novel,
+        badgeView: android.widget.TextView
+    ) {
+        var unreadCount = calculateUnreadChaptersQuick(novel)
+
+        if (unreadCount == 0) {
+            // Check cache first
+            val cached = unreadCache[novel.id]
+            if (cached != null) {
+                unreadCount = cached
+            } else {
+                // Fetch asynchronously
+                scope.launch {
+                    val count = novelRepository.getUnreadChapterCount(novel.id)
+                    unreadCache[novel.id] = count
+                    withContext(Dispatchers.Main) {
+                        // Ensure the same item position still represents this novel
+                        val pos = viewHolder.bindingAdapterPosition
+                        if (pos != RecyclerView.NO_POSITION && getItem(pos).id == novel.id) {
+                            if (showUnreadBadges && count > 0) {
+                                badgeView.text = count.toString()
+                                badgeView.visibility = View.VISIBLE
+                            } else {
+                                badgeView.visibility = View.GONE
+                            }
+                        }
+                    }
+                }
+            }
         }
-        
-        // Debug logging to help identify issues
-        android.util.Log.d("LibraryAdapter", 
-            "Novel: ${novel.title}, Total: ${novel.totalChapters}, Read: ${novel.lastChapterRead}, Unread: $unreadCount")
-        
-        return unreadCount
+
+        // Initial immediate update using calculated/un-cached value
+        if (showUnreadBadges && unreadCount > 0) {
+            badgeView.text = unreadCount.toString()
+            badgeView.visibility = View.VISIBLE
+        } else {
+            badgeView.visibility = View.GONE
+        }
     }
 
     private fun openChapterForReading(novel: Novel, context: android.content.Context) {

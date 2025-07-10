@@ -101,21 +101,40 @@ class NovelDetailActivity : AppCompatActivity() {
         binding.readFab.setOnClickListener {
             val novel = viewModel.novel.value ?: return@setOnClickListener
             lifecycleScope.launch {
-                val lastChapterId = viewModel.getLastReadChapterId()
-                val targetChapterId = if (lastChapterId != null) {
-                    lastChapterId
-                } else {
-                    // Find first unread chapter
-                    viewModel.chapters.value.firstOrNull { !it.isRead }?.id
-                        ?: viewModel.chapters.value.firstOrNull()?.id
+                val chapters = viewModel.chapters.value
+                if (chapters.isEmpty()) {
+                    Snackbar.make(binding.root, R.string.label_no_results, Snackbar.LENGTH_SHORT).show()
+                    return@launch
                 }
-                if (targetChapterId != null) {
+
+                val lastSessionChapterId = viewModel.getLastReadChapterId()
+                var targetChapterId: String? = null
+
+                if (lastSessionChapterId != null) {
+                    val lastChapter = chapters.firstOrNull { it.id == lastSessionChapterId }
+                    if (lastChapter != null && lastChapter.isRead) {
+                        // Last chapter read is already marked as read → navigate to first unread
+                        targetChapterId = chapters.firstOrNull { !it.isRead }?.id
+                        if (targetChapterId == null) {
+                            // All chapters are read, continue where we left off (last session)
+                            targetChapterId = lastSessionChapterId
+                        }
+                    } else {
+                        // Not fully read yet → continue
+                        targetChapterId = lastSessionChapterId
+                    }
+                } else {
+                    // No reading history
+                    targetChapterId = chapters.firstOrNull { !it.isRead }?.id ?: chapters.first().id
+                }
+
+                targetChapterId?.let { chapterId ->
                     val intent = Intent(this@NovelDetailActivity, ReaderActivity::class.java).apply {
                         putExtra(ReaderActivity.EXTRA_NOVEL_ID, novel.id)
-                        putExtra(ReaderActivity.EXTRA_CHAPTER_ID, targetChapterId)
+                        putExtra(ReaderActivity.EXTRA_CHAPTER_ID, chapterId)
                     }
                     startActivity(intent)
-                } else {
+                } ?: run {
                     Snackbar.make(binding.root, R.string.label_no_results, Snackbar.LENGTH_SHORT).show()
                 }
             }

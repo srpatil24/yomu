@@ -21,6 +21,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.example.yomu.repository.NovelRepository
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class LibraryFragment : Fragment() {
@@ -30,6 +32,9 @@ class LibraryFragment : Fragment() {
 
     private val viewModel: LibraryViewModel by activityViewModels()
     private lateinit var adapter: LibraryAdapter
+
+    @Inject
+    lateinit var novelRepository: NovelRepository
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -52,6 +57,8 @@ class LibraryFragment : Fragment() {
 
     private fun setupRecyclerView() {
         adapter = LibraryAdapter(
+            novelRepository = novelRepository,
+            scope = viewLifecycleOwner.lifecycleScope,
             onNovelClick = { novel ->
                 // Navigate to novel detail
                 val intent = Intent(requireContext(), NovelDetailActivity::class.java).apply {

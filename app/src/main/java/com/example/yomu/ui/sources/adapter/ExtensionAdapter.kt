@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.data.entities.Extension
 import com.example.yomu.databinding.ItemExtensionBinding
 import com.bumptech.glide.Glide
+import com.example.yomu.util.SourceIconUtil
 import com.example.yomu.R
 import android.widget.PopupMenu
 
@@ -36,13 +37,17 @@ class ExtensionAdapter(
             binding.extensionName.text = extension.name
             binding.extensionVersion.text = "v${extension.version}"
 
-            // Try to load favicon from the source URL
-            val faviconUrl = "https://www.google.com/s2/favicons?sz=64&domain=${extension.sourceUrl}"
-            Glide.with(binding.extensionIcon)
-                .load(faviconUrl)
-                .placeholder(R.drawable.ic_settings_24)
-                .error(R.drawable.ic_settings_24)
-                .into(binding.extensionIcon)
+            // Load (and cache) favicon locally for offline support
+            val dummyNovel = com.example.yomu.data.entities.Novel(
+                id = "tmp_${extension.id}",
+                title = extension.name,
+                author = "",
+                sourceId = extension.id,
+                url = extension.sourceUrl,
+                description = "",
+                coverUrl = ""
+            )
+            SourceIconUtil.loadSourceIcon(binding.extensionIcon, dummyNovel)
 
             // Root click opens search
             binding.root.setOnClickListener { onExtensionClick(extension) }
