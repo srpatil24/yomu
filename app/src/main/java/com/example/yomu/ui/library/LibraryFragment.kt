@@ -1,5 +1,6 @@
 package com.example.yomu.ui.library
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,6 +16,7 @@ import com.example.yomu.R
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.databinding.FragmentLibraryBinding
 import com.example.yomu.ui.library.adapter.LibraryAdapter
+import com.example.yomu.ui.novel.NovelDetailActivity
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -52,8 +54,10 @@ class LibraryFragment : Fragment() {
         adapter = LibraryAdapter(
             onNovelClick = { novel ->
                 // Navigate to novel detail
-                // For now, just show a toast - actual navigation will be implemented later
-                showError("Navigate to: ${novel.title}")
+                val intent = Intent(requireContext(), NovelDetailActivity::class.java).apply {
+                    putExtra(NovelDetailActivity.EXTRA_NOVEL, novel)
+                }
+                startActivity(intent)
             },
             onNovelLongClick = { novel ->
                 // Handle long click (selection mode, etc.)
@@ -223,9 +227,10 @@ class LibraryFragment : Fragment() {
     }
 
     private fun navigateToNovel(novel: Novel) {
-        // TODO: Implement proper navigation to novel detail
-        // For now, show a toast indicating which novel would open
-        showError("Opening: ${novel.title}")
+        val intent = Intent(requireContext(), NovelDetailActivity::class.java).apply {
+            putExtra(NovelDetailActivity.EXTRA_NOVEL, novel)
+        }
+        startActivity(intent)
     }
 
     private fun showFilterBottomSheet() {
