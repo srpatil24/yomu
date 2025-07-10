@@ -1,8 +1,11 @@
 package com.example.yomu.ui.search
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -10,7 +13,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.yomu.R
 import com.example.yomu.databinding.ActivityExtensionSearchBinding
 import com.example.yomu.ui.novel.NovelDetailActivity
 import com.example.yomu.ui.search.adapter.SearchNovelAdapter
@@ -21,50 +26,125 @@ import kotlinx.coroutines.launch
 class ExtensionSearchActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityExtensionSearchBinding
-
     private val viewModel: ExtensionSearchViewModel by viewModels()
-
     private lateinit var adapter: SearchNovelAdapter
+
+    private var isSearchMode = false
+    private var displayMode = SearchNovelAdapter.DisplayMode.COMFORTABLE_GRID
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityExtensionSearchBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setupToolbar()
+        setupToolbars()
         setupRecyclerView()
-        setupSearchView()
+        setupSwipeRefresh()
         observeViewModel()
 
+        // Load popular novels initially
         viewModel.loadPopularNovels()
     }
 
-    private fun setupToolbar() {
+    private fun setupToolbars() {
+        // Main toolbar setup
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setDisplayShowHomeEnabled(true)
-        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        supportActionBar?.setDisplayShowTitleEnabled(false) // Hide default title
+
+        // Set extension name as title
+        val extensionId = intent.getStringExtra(EXTRA_EXTENSION_ID) ?: "Unknown Extension"
+        binding.toolbarTitleText.text = extensionId
+
+        // Navigation handling
+        binding.toolbar.setNavigationOnClickListener { 
+            if (isSearchMode) {
+                exitSearchMode()
+            } else {
+                onBackPressedDispatcher.onBackPressed()
+            }
+        }
+
+        // Search toolbar setup - always show back arrow
+        binding.searchToolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+        binding.searchToolbar.setNavigationOnClickListener {
+            exitSearchMode()
+        }
+
+        setupActionButtons()
+        setupSearchEditText()
+    }
+
+    private fun setupActionButtons() {
+        // Main toolbar buttons
+        binding.btnSearch.setOnClickListener {
+            enterSearchMode()
+        }
+
+        binding.btnDisplay.setOnClickListener {
+            showDisplayMenu(binding.btnDisplay)
+        }
+
+        binding.btnOverflow.setOnClickListener {
+            showOverflowMenu(binding.btnOverflow)
+        }
+
+        // Search toolbar buttons
+        binding.btnSearchDisplay.setOnClickListener {
+            showDisplayMenu(binding.btnSearchDisplay)
+        }
+
+        binding.btnSearchOverflow.setOnClickListener {
+            showOverflowMenu(binding.btnSearchOverflow)
+        }
+    }
+
+    private fun setupSearchEditText() {
+        // Only search on Enter key press, not on text change
+        binding.searchEditText.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN) {
+                val query = binding.searchEditText.text.toString().trim()
+                if (query.isNotEmpty()) {
+                    viewModel.search(query)
+                    binding.searchEditText.clearFocus()
+                    // Hide keyboard
+                    val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                    imm.hideSoftInputFromWindow(binding.searchEditText.windowToken, 0)
+                }
+                true
+            } else {
+                false
+            }
+        }
     }
 
     private fun setupRecyclerView() {
-        val spanCount = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) 3 else 5
         adapter = SearchNovelAdapter { novel ->
             val intent = Intent(this, NovelDetailActivity::class.java).apply {
                 putExtra(NovelDetailActivity.EXTRA_NOVEL, novel)
             }
             startActivity(intent)
         }
-        val layoutManager = GridLayoutManager(this, spanCount)
-        binding.recyclerView.layoutManager = layoutManager
+
+        updateRecyclerViewLayout()
         binding.recyclerView.adapter = adapter
 
+        // Pagination on scroll
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
                 if (dy <= 0) return // only check when scrolling down
-                val visibleItemCount = layoutManager.childCount
-                val totalItemCount = layoutManager.itemCount
-                val firstVisibleItem = layoutManager.findFirstVisibleItemPosition()
+
+                val layoutManager = recyclerView.layoutManager
+                val visibleItemCount = layoutManager?.childCount ?: 0
+                val totalItemCount = layoutManager?.itemCount ?: 0
+                val firstVisibleItem = when (layoutManager) {
+                    is GridLayoutManager -> layoutManager.findFirstVisibleItemPosition()
+                    is LinearLayoutManager -> layoutManager.findFirstVisibleItemPosition()
+                    else -> 0
+                }
+
                 if (visibleItemCount + firstVisibleItem >= totalItemCount - 4) {
                     viewModel.loadNextPage()
                 }
@@ -72,19 +152,113 @@ class ExtensionSearchActivity : AppCompatActivity() {
         })
     }
 
-    private fun setupSearchView() {
-        binding.searchView.setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                query?.let { viewModel.search(it) }
-                binding.searchView.clearFocus()
-                return true
+    private fun setupSwipeRefresh() {
+        binding.swipeRefresh.setOnRefreshListener {
+            if (isSearchMode && binding.searchEditText.text.isNotEmpty()) {
+                viewModel.search(binding.searchEditText.text.toString())
+            } else {
+                viewModel.loadPopularNovels()
             }
+        }
+    }
 
-            override fun onQueryTextChange(newText: String?): Boolean {
-                // No immediate search to reduce requests; Wait for submit
-                return true
+    private fun updateRecyclerViewLayout() {
+        val layoutManager = when (displayMode) {
+            SearchNovelAdapter.DisplayMode.COMFORTABLE_GRID -> GridLayoutManager(this, 3)
+            SearchNovelAdapter.DisplayMode.COMPACT_GRID -> GridLayoutManager(this, 4)
+            SearchNovelAdapter.DisplayMode.LIST -> LinearLayoutManager(this)
+        }
+        
+        binding.recyclerView.layoutManager = layoutManager
+        adapter.setDisplayMode(displayMode)
+    }
+
+    private fun showDisplayMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.apply {
+            add(0, 0, 0, "Comfortable Grid").apply {
+                isChecked = displayMode == SearchNovelAdapter.DisplayMode.COMFORTABLE_GRID
             }
-        })
+            add(0, 1, 1, "Compact Grid").apply {
+                isChecked = displayMode == SearchNovelAdapter.DisplayMode.COMPACT_GRID
+            }
+            add(0, 2, 2, "List").apply {
+                isChecked = displayMode == SearchNovelAdapter.DisplayMode.LIST
+            }
+        }
+
+        popup.setOnMenuItemClickListener { item ->
+            displayMode = when (item.itemId) {
+                0 -> SearchNovelAdapter.DisplayMode.COMFORTABLE_GRID
+                1 -> SearchNovelAdapter.DisplayMode.COMPACT_GRID
+                2 -> SearchNovelAdapter.DisplayMode.LIST
+                else -> displayMode
+            }
+            updateRecyclerViewLayout()
+            true
+        }
+
+        popup.show()
+    }
+
+    private fun showOverflowMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menuInflater.inflate(R.menu.search_overflow_menu, popup.menu)
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_open_webview -> {
+                    openInWebView()
+                    true
+                }
+                else -> false
+            }
+        }
+
+        popup.show()
+    }
+
+    private fun openInWebView() {
+        val extensionId = intent.getStringExtra(EXTRA_EXTENSION_ID) ?: return
+        
+        // For now, we'll open the base URL in browser
+        // In a real implementation, you'd get the search URL from the extension
+        val url = "https://$extensionId"
+        
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not open web browser", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun enterSearchMode() {
+        isSearchMode = true
+        binding.toolbar.visibility = View.GONE
+        binding.searchToolbar.visibility = View.VISIBLE
+        
+        // Request focus and show keyboard
+        binding.searchEditText.requestFocus()
+        binding.searchEditText.postDelayed({
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            imm.showSoftInput(binding.searchEditText, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }, 100)
+    }
+
+    private fun exitSearchMode() {
+        isSearchMode = false
+        binding.toolbar.visibility = View.VISIBLE
+        binding.searchToolbar.visibility = View.GONE
+        binding.searchEditText.text.clear()
+        binding.searchEditText.clearFocus()
+        
+        // Hide keyboard
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.hideSoftInputFromWindow(binding.searchEditText.windowToken, 0)
+        
+        // Load popular novels when exiting search
+        viewModel.loadPopularNovels()
     }
 
     private fun observeViewModel() {
@@ -93,12 +267,17 @@ class ExtensionSearchActivity : AppCompatActivity() {
                 launch {
                     viewModel.novels.collect { list ->
                         adapter.submitList(list)
-                        binding.emptyView.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+                        binding.emptyView.visibility = if (list.isEmpty() && !viewModel.isLoading.value) {
+                            View.VISIBLE
+                        } else {
+                            View.GONE
+                        }
                     }
                 }
                 launch {
                     viewModel.isLoading.collect { loading ->
                         binding.progressBar.visibility = if (loading) View.VISIBLE else View.GONE
+                        binding.swipeRefresh.isRefreshing = loading
                     }
                 }
                 launch {
@@ -110,6 +289,15 @@ class ExtensionSearchActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (isSearchMode) {
+            exitSearchMode()
+        } else {
+            super.onBackPressed()
         }
     }
 
