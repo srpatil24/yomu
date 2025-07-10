@@ -37,6 +37,7 @@ class NovelDetailActivity : AppCompatActivity() {
 
     private var isSelectionMode = false
     private var selectedCount = 0
+    private var autoStartPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,13 +56,8 @@ class NovelDetailActivity : AppCompatActivity() {
 
         binding.swipeRefresh.setOnRefreshListener { viewModel.refreshNovelDetails() }
         
-        // Check if we should auto-start reading
-        if (intent.getBooleanExtra("auto_start_reading", false)) {
-            // Trigger the read FAB click after the UI is set up
-            binding.readFab.post {
-                binding.readFab.performClick()
-            }
-        }
+        // Store flag and defer auto-start until chapters list is ready
+        autoStartPending = intent.getBooleanExtra("auto_start_reading", false)
     }
 
     private fun setupToolbar() {
@@ -178,6 +174,11 @@ class NovelDetailActivity : AppCompatActivity() {
                     viewModel.chapters.collect { chapters ->
                         chapterAdapter.submitList(chapters)
                         binding.chapterCountText.text = "${chapters.size} Chapters"
+
+                        if (autoStartPending && chapters.isNotEmpty()) {
+                            autoStartPending = false
+                            binding.readFab.performClick()
+                        }
                     }
                 }
                 launch {
