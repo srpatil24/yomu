@@ -1,7 +1,6 @@
 package com.example.yomu.ui.search
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -16,11 +15,14 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.R
+import com.example.yomu.data.repository.ExtensionRepository
 import com.example.yomu.databinding.ActivityExtensionSearchBinding
 import com.example.yomu.ui.novel.NovelDetailActivity
 import com.example.yomu.ui.search.adapter.SearchNovelAdapter
+import com.example.yomu.ui.webview.WebViewActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class ExtensionSearchActivity : AppCompatActivity() {
@@ -28,6 +30,9 @@ class ExtensionSearchActivity : AppCompatActivity() {
     private lateinit var binding: ActivityExtensionSearchBinding
     private val viewModel: ExtensionSearchViewModel by viewModels()
     private lateinit var adapter: SearchNovelAdapter
+
+    @Inject
+    lateinit var extensionRepository: ExtensionRepository
 
     private var isSearchMode = false
     private var displayMode = SearchNovelAdapter.DisplayMode.COMFORTABLE_GRID
@@ -221,15 +226,46 @@ class ExtensionSearchActivity : AppCompatActivity() {
     private fun openInWebView() {
         val extensionId = intent.getStringExtra(EXTRA_EXTENSION_ID) ?: return
         
-        // For now, we'll open the base URL in browser
-        // In a real implementation, you'd get the search URL from the extension
-        val url = "https://$extensionId"
+        lifecycleScope.launch {
+            try {
+                val extension = extensionRepository.getExtensionById(extensionId)
+                if (extension != null) {
+                    val searchUrl = buildSearchUrl(extension.sourceUrl)
+                    val intent = WebViewActivity.createIntent(
+                        this@ExtensionSearchActivity,
+                        searchUrl,
+                        extension.name
+                    )
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this@ExtensionSearchActivity, "Extension not found", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@ExtensionSearchActivity, "Failed to open web view: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun buildSearchUrl(sourceUrl: String): String {
+        // Clean up the source URL and build a search URL
+        val baseUrl = sourceUrl.removeSuffix("/")
         
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            startActivity(intent)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Could not open web browser", Toast.LENGTH_SHORT).show()
+        // Try to construct a search URL based on common patterns
+        return when {
+            sourceUrl.contains("novelupdates", ignoreCase = true) -> "$baseUrl/series-finder/"
+            sourceUrl.contains("royalroad", ignoreCase = true) -> "$baseUrl/fictions/search"
+            sourceUrl.contains("scribblehub", ignoreCase = true) -> "$baseUrl/series-finder/"
+            sourceUrl.contains("webnovel", ignoreCase = true) -> "$baseUrl/search"
+            sourceUrl.contains("lightnovelworld", ignoreCase = true) -> "$baseUrl/search"
+            sourceUrl.contains("novelfull", ignoreCase = true) -> "$baseUrl/search"
+            sourceUrl.contains("readlightnovel", ignoreCase = true) -> "$baseUrl/search-novel"
+            else -> {
+                // Try common search paths
+                when {
+                    sourceUrl.contains("/") -> "$baseUrl/search"
+                    else -> sourceUrl // fallback to base URL
+                }
+            }
         }
     }
 

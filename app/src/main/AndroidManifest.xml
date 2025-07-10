@@ -65,6 +65,13 @@
             android:name=".ui.search.ExtensionSearchActivity"
             android:exported="false"
             android:theme="@style/Theme.Yomu.NoActionBar" />
+
+        <!-- WebView Activity -->
+        <activity
+            android:name=".ui.webview.WebViewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar"
+            android:hardwareAccelerated="true" />
             
         <!-- Repositories Activity -->
         <activity

@@ -68,6 +68,7 @@ class WebViewActivity : AppCompatActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     binding.progressBar.visibility = android.view.View.GONE
+                    binding.loadingIndicator.visibility = android.view.View.GONE
                     binding.webView.visibility = android.view.View.VISIBLE
                 }
             }
@@ -78,6 +79,8 @@ class WebViewActivity : AppCompatActivity() {
                     binding.progressBar.progress = newProgress
                     if (newProgress == 100) {
                         binding.progressBar.visibility = android.view.View.GONE
+                    } else {
+                        binding.progressBar.visibility = android.view.View.VISIBLE
                     }
                 }
 
