@@ -54,6 +54,14 @@ class NovelDetailActivity : AppCompatActivity() {
         observeViewModel()
 
         binding.swipeRefresh.setOnRefreshListener { viewModel.refreshNovelDetails() }
+        
+        // Check if we should auto-start reading
+        if (intent.getBooleanExtra("auto_start_reading", false)) {
+            // Trigger the read FAB click after the UI is set up
+            binding.readFab.post {
+                binding.readFab.performClick()
+            }
+        }
     }
 
     private fun setupToolbar() {

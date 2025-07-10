@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="4dp"
+    app:cardElevation="2dp"
+    app:cardCornerRadius="8dp"
+    android:foreground="?attr/selectableItemBackground">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/novelCover"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:scaleType="centerCrop"
+            android:contentDescription="@string/novel_cover_description"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintDimensionRatio="3:4"
+            tools:src="@drawable/placeholder_novel_cover" />
+
+        <!-- Unread chapter badge -->
+        <TextView
+            android:id="@+id/unreadBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_unread_badge"
+            android:paddingStart="6dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="2dp"
+            android:textColor="@android:color/white"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="@id/novelCover"
+            app:layout_constraintStart_toStartOf="@id/novelCover"
+            tools:text="25"
+            tools:visibility="visible" />
+
+        <!-- Source icon -->
+        <ImageView
+            android:id="@+id/sourceIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_margin="6dp"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="@id/novelCover"
+            app:layout_constraintEnd_toEndOf="@id/novelCover"
+            tools:src="@drawable/ic_bookmark_24"
+            tools:visibility="visible" />
+
+        <!-- Continue reading button -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/continueReadingButton"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_margin="6dp"
+            android:src="@drawable/ic_play_arrow_16"
+            android:visibility="gone"
+            app:fabCustomSize="28dp"
+            app:maxImageSize="16dp"
+            app:layout_constraintBottom_toBottomOf="@id/novelCover"
+            app:layout_constraintEnd_toEndOf="@id/novelCover"
+            tools:visibility="visible" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</com.google.android.material.card.MaterialCardView> 

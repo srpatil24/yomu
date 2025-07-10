@@ -158,6 +158,8 @@ class LibraryFragment : Fragment() {
             viewModel.libraryNovels.collectLatest { novels ->
                 adapter.submitList(novels)
                 binding.emptyView.isVisible = novels.isEmpty()
+                // Update item count display when novels list changes
+                updateItemCountDisplay(viewModel.showItemCount.value)
             }
         }
 
@@ -197,6 +199,42 @@ class LibraryFragment : Fragment() {
                 updateGridColumns(columns)
             }
         }
+
+        // Observe display settings and update adapter
+        lifecycleScope.launch {
+            viewModel.displayMode.collectLatest { displayMode ->
+                updateDisplayMode(displayMode)
+            }
+        }
+
+        lifecycleScope.launch {
+            launch {
+                viewModel.showUnreadBadges.collect { showUnreadBadges ->
+                    updateAdapterDisplaySettings()
+                }
+            }
+            launch {
+                viewModel.showContinueReadingButton.collect { showContinueReading ->
+                    updateAdapterDisplaySettings()
+                }
+            }
+            launch {
+                viewModel.showSourceIcon.collect { showSourceIcon ->
+                    updateAdapterDisplaySettings()
+                }
+            }
+            launch {
+                viewModel.displayMode.collect { displayMode ->
+                    updateAdapterDisplaySettings()
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showItemCount.collectLatest { showItemCount ->
+                updateItemCountDisplay(showItemCount)
+            }
+        }
     }
 
     private fun enterSearchMode() {
@@ -223,7 +261,38 @@ class LibraryFragment : Fragment() {
     }
 
     private fun updateGridColumns(columns: Int) {
-        binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), columns)
+        val currentLayoutManager = binding.recyclerView.layoutManager as? GridLayoutManager
+        if (currentLayoutManager?.spanCount != columns) {
+            binding.recyclerView.layoutManager = GridLayoutManager(requireContext(), columns)
+        }
+    }
+
+    private fun updateDisplayMode(displayMode: LibraryViewModel.DisplayMode) {
+        val columns = when (displayMode) {
+            LibraryViewModel.DisplayMode.LIST -> 1
+            else -> viewModel.gridColumns.value
+        }
+        updateGridColumns(columns)
+        updateAdapterDisplaySettings()
+    }
+
+    private fun updateAdapterDisplaySettings() {
+        adapter.updateDisplaySettings(
+            displayMode = viewModel.displayMode.value,
+            showUnreadBadges = viewModel.showUnreadBadges.value,
+            showContinueReadingButton = viewModel.showContinueReadingButton.value,
+            showSourceIcon = viewModel.showSourceIcon.value
+        )
+    }
+
+    private fun updateItemCountDisplay(showItemCount: Boolean) {
+        if (showItemCount && !viewModel.isSearchMode.value) {
+            val itemCount = viewModel.libraryNovels.value.size
+            binding.itemCountBubble.text = itemCount.toString()
+            binding.itemCountBubble.visibility = View.VISIBLE
+        } else {
+            binding.itemCountBubble.visibility = View.GONE
+        }
     }
 
     private fun navigateToNovel(novel: Novel) {

@@ -25,7 +25,53 @@
             app:layout_constraintDimensionRatio="3:4"
             tools:src="@drawable/placeholder_novel_cover" />
 
-        <!-- Unread indicator -->
+        <!-- Unread chapter badge -->
+        <TextView
+            android:id="@+id/unreadBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_unread_badge"
+            android:paddingStart="6dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="2dp"
+            android:textColor="@android:color/white"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="@id/novelCover"
+            app:layout_constraintStart_toStartOf="@id/novelCover"
+            tools:text="25"
+            tools:visibility="visible" />
+
+        <!-- Source icon -->
+        <ImageView
+            android:id="@+id/sourceIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_margin="6dp"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="@id/novelCover"
+            app:layout_constraintEnd_toEndOf="@id/novelCover"
+            tools:src="@drawable/ic_bookmark_24"
+            tools:visibility="visible" />
+
+        <!-- Continue reading button -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/continueReadingButton"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_margin="6dp"
+            android:src="@drawable/ic_play_arrow_16"
+            android:visibility="gone"
+            app:fabCustomSize="28dp"
+            app:maxImageSize="16dp"
+            app:layout_constraintBottom_toBottomOf="@id/novelCover"
+            app:layout_constraintEnd_toEndOf="@id/novelCover"
+            tools:visibility="visible" />
+
+        <!-- Old indicators for reference - we'll remove these -->
         <View
             android:id="@+id/unreadIndicator"
             android:layout_width="8dp"
@@ -35,9 +81,8 @@
             android:visibility="gone"
             app:layout_constraintTop_toTopOf="@id/novelCover"
             app:layout_constraintEnd_toEndOf="@id/novelCover"
-            tools:visibility="visible" />
+            tools:visibility="gone" />
 
-        <!-- Download indicator -->
         <ImageView
             android:id="@+id/downloadIndicator"
             android:layout_width="16dp"
@@ -48,9 +93,8 @@
             app:layout_constraintTop_toTopOf="@id/novelCover"
             app:layout_constraintStart_toStartOf="@id/novelCover"
             app:tint="@color/download_indicator_color"
-            tools:visibility="visible" />
+            tools:visibility="gone" />
 
-        <!-- Reading progress bar -->
         <ProgressBar
             android:id="@+id/readingProgress"
             style="?android:attr/progressBarStyleHorizontal"
@@ -62,7 +106,7 @@
             app:layout_constraintBottom_toBottomOf="@id/novelCover"
             app:layout_constraintStart_toStartOf="@id/novelCover"
             app:layout_constraintEnd_toEndOf="@id/novelCover"
-            tools:visibility="visible"
+            tools:visibility="gone"
             tools:progress="50" />
 
         <TextView

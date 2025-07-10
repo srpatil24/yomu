@@ -1,19 +1,29 @@
 package com.example.yomu.ui.library
 
-import android.util.Log
+import android.content.Context
+import android.util.DisplayMetrics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.repository.NovelRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
+import android.util.Log
 import javax.inject.Inject
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
-    private val novelRepository: NovelRepository
+    private val novelRepository: NovelRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     // Search state
@@ -215,8 +225,123 @@ class LibraryViewModel @Inject constructor(
     private val _gridColumns = MutableStateFlow(3)
     val gridColumns: StateFlow<Int> = _gridColumns.asStateFlow()
 
+    // Grid size slider settings (0 = default/auto, 1-10 = manual)
+    private val _gridSizeSliderValue = MutableStateFlow(0) // 0 = default
+    val gridSizeSliderValue: StateFlow<Int> = _gridSizeSliderValue.asStateFlow()
+
     fun setGridColumns(columns: Int) {
         _gridColumns.value = columns
+        lastGridColumns = columns
+    }
+
+    fun setGridSizeSliderValue(sliderValue: Int) {
+        _gridSizeSliderValue.value = sliderValue
+        
+        if (sliderValue == 0) {
+            // Default/auto mode - calculate optimal grid size
+            val optimalColumns = calculateOptimalGridSize()
+            _gridColumns.value = optimalColumns
+            lastGridColumns = optimalColumns
+        } else {
+            // Manual mode - use slider value directly
+            _gridColumns.value = sliderValue
+            lastGridColumns = sliderValue
+        }
+    }
+
+    private fun calculateOptimalGridSize(): Int {
+        return try {
+            val displayMetrics = context.resources.displayMetrics
+            val screenWidthDp = displayMetrics.widthPixels / displayMetrics.density
+            
+            // Calculate optimal columns based on screen width
+            // Assuming each novel cover needs about 120dp minimum width
+            val minItemWidthDp = 120f
+            val maxColumns = 6 // Don't go beyond 6 columns even on very wide screens
+            
+            val calculatedColumns = (screenWidthDp / minItemWidthDp).toInt()
+            
+            // Clamp between 2 and maxColumns for reasonable range
+            calculatedColumns.coerceIn(2, maxColumns)
+        } catch (e: Exception) {
+            // Fallback to 3 if calculation fails
+            Log.w("LibraryViewModel", "Failed to calculate optimal grid size", e)
+            3
+        }
+    }
+
+    fun getGridSizeLabel(): String {
+        return when (val sliderValue = _gridSizeSliderValue.value) {
+            0 -> "Default"
+            else -> "$sliderValue per row"
+        }
+    }
+
+    // Display mode enum
+    enum class DisplayMode {
+        COMPACT_GRID,
+        COMFORTABLE_GRID,
+        COVER_ONLY_GRID,
+        LIST
+    }
+
+    // Display mode settings
+    private val _displayMode = MutableStateFlow(DisplayMode.COMFORTABLE_GRID)
+    val displayMode: StateFlow<DisplayMode> = _displayMode.asStateFlow()
+
+    // Store the last grid columns for non-list modes
+    private var lastGridColumns = 3
+
+    fun setDisplayMode(mode: DisplayMode) {
+        val previousMode = _displayMode.value
+        _displayMode.value = mode
+        
+        when (mode) {
+            DisplayMode.LIST -> {
+                // Save current grid columns before switching to list
+                if (previousMode != DisplayMode.LIST) {
+                    lastGridColumns = _gridColumns.value
+                }
+                _gridColumns.value = 1
+            }
+            else -> {
+                // Restore previous grid columns when switching from list to grid mode
+                if (previousMode == DisplayMode.LIST) {
+                    _gridColumns.value = lastGridColumns
+                }
+                // Keep current grid columns for grid-to-grid switches
+            }
+        }
+    }
+
+    // Overlay settings
+    private val _showUnreadBadges = MutableStateFlow(true)
+    val showUnreadBadges: StateFlow<Boolean> = _showUnreadBadges.asStateFlow()
+
+    private val _showContinueReadingButton = MutableStateFlow(false)
+    val showContinueReadingButton: StateFlow<Boolean> = _showContinueReadingButton.asStateFlow()
+
+    private val _showSourceIcon = MutableStateFlow(false)
+    val showSourceIcon: StateFlow<Boolean> = _showSourceIcon.asStateFlow()
+
+    fun setShowUnreadBadges(show: Boolean) {
+        _showUnreadBadges.value = show
+    }
+
+    fun setShowContinueReadingButton(show: Boolean) {
+        _showContinueReadingButton.value = show
+    }
+
+    fun setShowSourceIcon(show: Boolean) {
+        _showSourceIcon.value = show
+    }
+
+    // Tab settings
+    private val _showItemCount = MutableStateFlow(false)
+    val showItemCount: StateFlow<Boolean> = _showItemCount.asStateFlow()
+
+    fun setShowItemCount(show: Boolean) {
+        _showItemCount.value = show
     }
 
     // Random entry

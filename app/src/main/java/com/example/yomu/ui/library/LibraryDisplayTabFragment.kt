@@ -6,7 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import com.example.yomu.databinding.TabLibraryDisplayBinding
+import kotlinx.coroutines.launch
 
 class LibraryDisplayTabFragment : Fragment() {
 
@@ -27,21 +29,114 @@ class LibraryDisplayTabFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupDisplayOptions()
+        setupDisplayModeRadioButtons()
+        setupGridSizeSlider()
+        setupOverlayOptions()
+        setupTabOptions()
+        observeViewModelState()
     }
 
-    private fun setupDisplayOptions() {
-        // Set initial grid column count from the slider
-        binding.sliderColumnsCount.value = 3f
-        
-        binding.switchShowBadges.setOnCheckedChangeListener { _, isChecked ->
-            // TODO: Implement badge display toggle
+    private fun setupDisplayModeRadioButtons() {
+        binding.radioGroupDisplayMode.setOnCheckedChangeListener { _, checkedId ->
+            val displayMode = when (checkedId) {
+                binding.radioCompactGrid.id -> LibraryViewModel.DisplayMode.COMPACT_GRID
+                binding.radioComfortableGrid.id -> LibraryViewModel.DisplayMode.COMFORTABLE_GRID
+                binding.radioCoverOnlyGrid.id -> LibraryViewModel.DisplayMode.COVER_ONLY_GRID
+                binding.radioList.id -> LibraryViewModel.DisplayMode.LIST
+                else -> LibraryViewModel.DisplayMode.COMFORTABLE_GRID
+            }
+            viewModel.setDisplayMode(displayMode)
+            updateGridSizeVisibility(displayMode)
+        }
+    }
+
+    private fun setupGridSizeSlider() {
+        binding.gridSizeSlider.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                viewModel.setGridSizeSliderValue(value.toInt())
+            }
+        }
+    }
+
+    private fun setupOverlayOptions() {
+        binding.checkboxUnreadChapters.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setShowUnreadBadges(isChecked)
         }
 
-        binding.sliderColumnsCount.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                viewModel.setGridColumns(value.toInt())
+        binding.checkboxContinueReading.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setShowContinueReadingButton(isChecked)
+        }
+
+        binding.checkboxSource.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setShowSourceIcon(isChecked)
+        }
+    }
+
+    private fun setupTabOptions() {
+        binding.checkboxShowNumberOfItems.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setShowItemCount(isChecked)
+        }
+    }
+
+    private fun observeViewModelState() {
+        lifecycleScope.launch {
+            viewModel.displayMode.collect { displayMode ->
+                updateDisplayModeRadioButtons(displayMode)
+                updateGridSizeVisibility(displayMode)
             }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showUnreadBadges.collect { show ->
+                binding.checkboxUnreadChapters.isChecked = show
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showContinueReadingButton.collect { show ->
+                binding.checkboxContinueReading.isChecked = show
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showSourceIcon.collect { show ->
+                binding.checkboxSource.isChecked = show
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.showItemCount.collect { show ->
+                binding.checkboxShowNumberOfItems.isChecked = show
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.gridSizeSliderValue.collect { sliderValue ->
+                binding.gridSizeSlider.value = sliderValue.toFloat()
+                binding.gridSizeLabel.text = viewModel.getGridSizeLabel()
+            }
+        }
+    }
+
+    private fun updateDisplayModeRadioButtons(displayMode: LibraryViewModel.DisplayMode) {
+        val radioButtonId = when (displayMode) {
+            LibraryViewModel.DisplayMode.COMPACT_GRID -> binding.radioCompactGrid.id
+            LibraryViewModel.DisplayMode.COMFORTABLE_GRID -> binding.radioComfortableGrid.id
+            LibraryViewModel.DisplayMode.COVER_ONLY_GRID -> binding.radioCoverOnlyGrid.id
+            LibraryViewModel.DisplayMode.LIST -> binding.radioList.id
+        }
+        
+        // Temporarily remove listener to avoid triggering when setting programmatically
+        binding.radioGroupDisplayMode.setOnCheckedChangeListener(null)
+        binding.radioGroupDisplayMode.check(radioButtonId)
+        setupDisplayModeRadioButtons() // Re-add listener
+    }
+
+    private fun updateGridSizeVisibility(displayMode: LibraryViewModel.DisplayMode) {
+        binding.gridSizeSection.visibility = if (displayMode == LibraryViewModel.DisplayMode.LIST) {
+            View.GONE
+        } else {
+            View.VISIBLE
         }
     }
 
