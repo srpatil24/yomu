@@ -7,6 +7,11 @@
         android:title="@string/title_library" />
 
     <item
+        android:id="@+id/navigation_updates"
+        android:icon="@drawable/ic_update_24"
+        android:title="@string/title_updates" />
+
+    <item
         android:id="@+id/navigation_history"
         android:icon="@drawable/ic_history_24"
         android:title="@string/title_history" />
@@ -14,11 +19,11 @@
     <item
         android:id="@+id/navigation_sources"
         android:icon="@drawable/ic_explore_24"
-        android:title="@string/title_sources" />
+        android:title="@string/title_browse" />
 
     <item
         android:id="@+id/navigation_settings"
-        android:icon="@drawable/ic_settings_24"
-        android:title="@string/title_settings" />
+        android:icon="@drawable/ic_more_horiz_24"
+        android:title="@string/title_more" />
 
 </menu>

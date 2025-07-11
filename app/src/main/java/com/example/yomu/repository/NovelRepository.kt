@@ -4,10 +4,12 @@ import com.example.yomu.data.dao.ChapterDao
 import com.example.yomu.data.dao.NovelDao
 import com.example.yomu.data.dao.ReadingHistoryDao
 import com.example.yomu.data.dao.DownloadTaskDao
+import com.example.yomu.data.dao.UpdateDao
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.data.entities.ReadingHistory
 import com.example.yomu.data.entities.DownloadTask
+import com.example.yomu.data.entities.UpdateEntry
 import com.example.yomu.extensions.ExtensionManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +27,7 @@ class NovelRepository(
     private val chapterDao: ChapterDao,
     private val readingHistoryDao: ReadingHistoryDao,
     private val downloadTaskDao: DownloadTaskDao,
+    private val updateDao: UpdateDao,
     private val extensionManager: ExtensionManager,
     @ApplicationContext private val appContext: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -319,6 +322,27 @@ class NovelRepository(
             if (toInsert.isNotEmpty()) chapterDao.insertChapters(toInsert)
             toUpdate.forEach { chapterDao.updateChapter(it) }
 
+            // Track new chapters as updates (only for bookmarked novels)
+            if (novel.isBookmarked && toInsert.isNotEmpty()) {
+                val updateEntries = toInsert.map { chapter ->
+                    UpdateEntry(
+                        novelId = novel.id,
+                        chapterId = chapter.id,
+                        chapterNumber = chapter.chapterNumber,
+                        chapterTitle = chapter.title,
+                        novelTitle = updatedNovel.title,
+                        novelAuthor = updatedNovel.author,
+                        novelCoverUrl = updatedNovel.coverUrl,
+                        dateFound = System.currentTimeMillis()
+                    )
+                }
+                updateDao.insertUpdates(updateEntries)
+                
+                // Clean up old updates (older than 30 days)
+                val thirtyDaysAgo = System.currentTimeMillis() - (30L * 24 * 60 * 60 * 1000)
+                updateDao.deleteOldUpdates(thirtyDaysAgo)
+            }
+
             // Detect mass rewrite (only if remote chapters < local chapters AND >90% unmatched)
             // This prevents deletion when new chapters are added through pagination
             val unmatched = localChapters.filter { it.id !in seenIds }
@@ -494,5 +518,33 @@ class NovelRepository(
     // Download queue observation
     fun getQueuedChapterIdsByNovel(novelId: String): Flow<List<String>> {        
         return downloadTaskDao.getChapterIdsByNovel(novelId)
+    }
+
+    // ---- Update operations ----
+    fun getRecentUpdates(): Flow<List<UpdateEntry>> {
+        val thirtyDaysAgo = System.currentTimeMillis() - (30L * 24 * 60 * 60 * 1000)
+        return updateDao.getRecentUpdates(thirtyDaysAgo)
+    }
+
+    suspend fun getLastLibraryUpdateTimestamp(): Long? = withContext(ioDispatcher) {
+        updateDao.getLastUpdateTimestamp()
+    }
+
+    suspend fun downloadSingleChapter(chapterId: String) = withContext(ioDispatcher) {
+        val chapter = chapterDao.getChapterById(chapterId) ?: return@withContext
+        val novel = novelDao.getNovelById(chapter.novelId) ?: return@withContext
+
+        try {
+            val content = getChapterContent(chapter.url, novel.sourceId)
+            if (content.isNotEmpty()) {
+                updateChapterContent(chapter.id, content)
+            }
+        } catch (e: Exception) {
+            Log.e("SingleChapterDownload", "Failed to download chapter ${chapter.title}", e)
+        }
+    }
+
+    suspend fun clearAllUpdates() = withContext(ioDispatcher) {
+        updateDao.clearAllUpdates()
     }
 } 

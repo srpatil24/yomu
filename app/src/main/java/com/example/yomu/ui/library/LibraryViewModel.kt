@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.repository.NovelRepository
+import com.example.yomu.data.preferences.LibraryPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +24,8 @@ import javax.inject.Inject
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val novelRepository: NovelRepository,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val libraryPreferences: LibraryPreferences
 ) : ViewModel() {
 
     // Search state
@@ -31,14 +33,14 @@ class LibraryViewModel @Inject constructor(
     private val _isSearchMode = MutableStateFlow(false)
     val isSearchMode: StateFlow<Boolean> = _isSearchMode.asStateFlow()
 
-    // Filter states
-    private val _showDownloaded = MutableStateFlow(false)
-    private val _showUnread = MutableStateFlow(false)
-    private val _showStarted = MutableStateFlow(false)
+    // Filter states - initialize from preferences
+    private val _showDownloaded = MutableStateFlow(libraryPreferences.showDownloaded)
+    private val _showUnread = MutableStateFlow(libraryPreferences.showUnread)
+    private val _showStarted = MutableStateFlow(libraryPreferences.showStarted)
 
-    // Sort states
-    private val _sortOption = MutableStateFlow(SortOption.ALPHABETICALLY)
-    private val _sortAscending = MutableStateFlow(true)
+    // Sort states - initialize from preferences
+    private val _sortOption = MutableStateFlow(libraryPreferences.sortOption)
+    private val _sortAscending = MutableStateFlow(libraryPreferences.sortAscending)
 
     // Loading and error states
     private val _isRefreshing = MutableStateFlow(false)
@@ -198,54 +200,65 @@ class LibraryViewModel @Inject constructor(
     // Filter methods
     fun setDownloadedFilter(enabled: Boolean) {
         _showDownloaded.value = enabled
+        libraryPreferences.showDownloaded = enabled
     }
 
     fun setUnreadFilter(enabled: Boolean) {
         _showUnread.value = enabled
+        libraryPreferences.showUnread = enabled
     }
 
     fun setStartedFilter(enabled: Boolean) {
         _showStarted.value = enabled
+        libraryPreferences.showStarted = enabled
     }
 
     // Sort methods
     fun setSortOption(option: SortOption) {
         _sortOption.value = option
+        libraryPreferences.sortOption = option
     }
 
     fun setSortDirection(ascending: Boolean) {
         _sortAscending.value = ascending
+        libraryPreferences.sortAscending = ascending
     }
 
     fun toggleSortDirection() {
-        _sortAscending.value = !_sortAscending.value
+        val newValue = !_sortAscending.value
+        _sortAscending.value = newValue
+        libraryPreferences.sortAscending = newValue
     }
 
-    // Display settings
-    private val _gridColumns = MutableStateFlow(3)
+    // Display settings - initialize from preferences
+    private val _gridColumns = MutableStateFlow(libraryPreferences.gridColumns)
     val gridColumns: StateFlow<Int> = _gridColumns.asStateFlow()
 
     // Grid size slider settings (0 = default/auto, 1-10 = manual)
-    private val _gridSizeSliderValue = MutableStateFlow(0) // 0 = default
+    private val _gridSizeSliderValue = MutableStateFlow(libraryPreferences.gridSizeSliderValue)
     val gridSizeSliderValue: StateFlow<Int> = _gridSizeSliderValue.asStateFlow()
 
     fun setGridColumns(columns: Int) {
         _gridColumns.value = columns
         lastGridColumns = columns
+        libraryPreferences.gridColumns = columns
     }
 
     fun setGridSizeSliderValue(sliderValue: Int) {
         _gridSizeSliderValue.value = sliderValue
+        libraryPreferences.gridSizeSliderValue = sliderValue
         
         if (sliderValue == 0) {
             // Default/auto mode - calculate optimal grid size
             val optimalColumns = calculateOptimalGridSize()
             _gridColumns.value = optimalColumns
             lastGridColumns = optimalColumns
+            libraryPreferences.gridColumns = optimalColumns
         } else {
             // Manual mode - use slider value directly
             _gridColumns.value = sliderValue
             lastGridColumns = sliderValue
+            libraryPreferences.gridColumns = sliderValue
         }
     }
 
@@ -285,8 +298,8 @@ class LibraryViewModel @Inject constructor(
         LIST
     }
 
-    // Display mode settings
-    private val _displayMode = MutableStateFlow(DisplayMode.COMFORTABLE_GRID)
+    // Display mode settings - initialize from preferences
+    private val _displayMode = MutableStateFlow(libraryPreferences.displayMode)
     val displayMode: StateFlow<DisplayMode> = _displayMode.asStateFlow()
 
     // Store the last grid columns for non-list modes
@@ -295,6 +308,7 @@ class LibraryViewModel @Inject constructor(
     fun setDisplayMode(mode: DisplayMode) {
         val previousMode = _displayMode.value
         _displayMode.value = mode
+        libraryPreferences.displayMode = mode
         
         when (mode) {
             DisplayMode.LIST -> {
@@ -314,34 +328,38 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    // Overlay settings
-    private val _showUnreadBadges = MutableStateFlow(true)
+    // Overlay settings - initialize from preferences
+    private val _showUnreadBadges = MutableStateFlow(libraryPreferences.showUnreadBadges)
     val showUnreadBadges: StateFlow<Boolean> = _showUnreadBadges.asStateFlow()
 
-    private val _showContinueReadingButton = MutableStateFlow(false)
+    private val _showContinueReadingButton = MutableStateFlow(libraryPreferences.showContinueReadingButton)
     val showContinueReadingButton: StateFlow<Boolean> = _showContinueReadingButton.asStateFlow()
 
-    private val _showSourceIcon = MutableStateFlow(false)
+    private val _showSourceIcon = MutableStateFlow(libraryPreferences.showSourceIcon)
     val showSourceIcon: StateFlow<Boolean> = _showSourceIcon.asStateFlow()
 
     fun setShowUnreadBadges(show: Boolean) {
         _showUnreadBadges.value = show
+        libraryPreferences.showUnreadBadges = show
     }
 
     fun setShowContinueReadingButton(show: Boolean) {
         _showContinueReadingButton.value = show
+        libraryPreferences.showContinueReadingButton = show
     }
 
     fun setShowSourceIcon(show: Boolean) {
         _showSourceIcon.value = show
+        libraryPreferences.showSourceIcon = show
     }
 
-    // Tab settings
-    private val _showItemCount = MutableStateFlow(false)
+    // Tab settings - initialize from preferences
+    private val _showItemCount = MutableStateFlow(libraryPreferences.showItemCount)
     val showItemCount: StateFlow<Boolean> = _showItemCount.asStateFlow()
 
     fun setShowItemCount(show: Boolean) {
         _showItemCount.value = show
+        libraryPreferences.showItemCount = show
     }
 
     // Random entry

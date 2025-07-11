@@ -3,13 +3,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mobile_navigation"
-    app:startDestination="@+id/navigation_history">
+    app:startDestination="@+id/navigation_library">
 
     <fragment
         android:id="@+id/navigation_library"
         android:name="com.example.yomu.ui.library.LibraryFragment"
         android:label="@string/title_library"
         tools:layout="@layout/fragment_library" />
+
+    <fragment
+        android:id="@+id/navigation_updates"
+        android:name="com.example.yomu.ui.updates.UpdatesFragment"
+        android:label="@string/title_updates"
+        tools:layout="@layout/fragment_updates" />
 
     <fragment
         android:id="@+id/navigation_history"
@@ -20,13 +26,13 @@
     <fragment
         android:id="@+id/navigation_sources"
         android:name="com.example.yomu.ui.sources.SourcesFragment"
-        android:label="@string/title_sources"
+        android:label="@string/title_browse"
         tools:layout="@layout/fragment_sources" />
 
     <fragment
         android:id="@+id/navigation_settings"
         android:name="com.example.yomu.ui.settings.SettingsFragment"
-        android:label="@string/title_settings"
+        android:label="@string/title_more"
         tools:layout="@layout/fragment_settings" />
 
 </navigation>

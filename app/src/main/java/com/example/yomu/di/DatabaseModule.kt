@@ -10,6 +10,7 @@ import com.example.yomu.data.dao.ExtensionDao
 import com.example.yomu.data.dao.DownloadTaskDao
 import com.example.yomu.data.dao.TrackedRepoDao
 import com.example.yomu.data.dao.RepoExtensionDao
+import com.example.yomu.data.dao.UpdateDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -34,7 +35,8 @@ object DatabaseModule {
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
                 AppDatabase.MIGRATION_4_5,
-                AppDatabase.MIGRATION_5_6
+                AppDatabase.MIGRATION_5_6,
+                AppDatabase.MIGRATION_6_7
             )
             .build()
     }
@@ -70,7 +72,12 @@ object DatabaseModule {
     }
 
     @Provides
-    fun provideRepoExtensionDao(appDatabase: AppDatabase): com.example.yomu.data.dao.RepoExtensionDao {
+    fun provideRepoExtensionDao(appDatabase: AppDatabase): RepoExtensionDao {
         return appDatabase.repoExtensionDao()
+    }
+
+    @Provides
+    fun provideUpdateDao(appDatabase: AppDatabase): UpdateDao {
+        return appDatabase.updateDao()
     }
 } 

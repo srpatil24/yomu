@@ -28,7 +28,7 @@ import javax.inject.Inject
 class LibraryFragment : Fragment() {
 
     private var _binding: FragmentLibraryBinding? = null
-    private val binding get() = _binding!!
+    private val binding get() = _binding ?: throw IllegalStateException("Fragment binding cannot be accessed before onCreateView() or after onDestroyView()")
 
     private val viewModel: LibraryViewModel by activityViewModels()
     private lateinit var adapter: LibraryAdapter
@@ -161,7 +161,7 @@ class LibraryFragment : Fragment() {
     }
 
     private fun observeViewModel() {
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.libraryNovels.collectLatest { novels ->
                 adapter.submitList(novels)
                 binding.emptyView.isVisible = novels.isEmpty()
@@ -170,19 +170,19 @@ class LibraryFragment : Fragment() {
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.isSearchMode.collectLatest { isSearchMode ->
                 updateToolbarVisibility(isSearchMode)
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.isRefreshing.collectLatest { isRefreshing ->
                 binding.swipeRefresh.isRefreshing = isRefreshing
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.error.collectLatest { error ->
                 error?.let {
                     showError(it)
@@ -191,7 +191,7 @@ class LibraryFragment : Fragment() {
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.randomNovelToOpen.collectLatest { novel ->
                 novel?.let {
                     // Navigate to the random novel
@@ -201,20 +201,20 @@ class LibraryFragment : Fragment() {
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.gridColumns.collectLatest { columns ->
                 updateGridColumns(columns)
             }
         }
 
         // Observe display settings and update adapter
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.displayMode.collectLatest { displayMode ->
                 updateDisplayMode(displayMode)
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             launch {
                 viewModel.showUnreadBadges.collect { showUnreadBadges ->
                     updateAdapterDisplaySettings()
@@ -237,7 +237,7 @@ class LibraryFragment : Fragment() {
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.showItemCount.collectLatest { showItemCount ->
                 updateItemCountDisplay(showItemCount)
             }

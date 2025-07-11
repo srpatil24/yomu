@@ -4,6 +4,7 @@ import com.example.yomu.data.dao.ChapterDao
 import com.example.yomu.data.dao.DownloadTaskDao
 import com.example.yomu.data.dao.NovelDao
 import com.example.yomu.data.dao.ReadingHistoryDao
+import com.example.yomu.data.dao.UpdateDao
 import com.example.yomu.extensions.ExtensionManager
 import com.example.yomu.repository.NovelRepository
 import dagger.Module
@@ -25,8 +26,9 @@ object RepositoryModule {
         chapterDao: ChapterDao,
         readingHistoryDao: ReadingHistoryDao,
         downloadTaskDao: DownloadTaskDao,
+        updateDao: UpdateDao,
         extensionManager: ExtensionManager
     ): NovelRepository {
-        return NovelRepository(novelDao, chapterDao, readingHistoryDao, downloadTaskDao, extensionManager, context)
+        return NovelRepository(novelDao, chapterDao, readingHistoryDao, downloadTaskDao, updateDao, extensionManager, context)
     }
 } 
