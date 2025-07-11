@@ -43,4 +43,8 @@
     <!-- Header background light gray -->
     <color name="header_background">#F4F4F4</color>
     <color name="selectionHighlight">#6633B5E5</color>
+    
+    <!-- Pin button colors -->
+    <color name="pin_active">@color/red_primary</color>
+    <color name="pin_inactive">#666666</color>
 </resources>

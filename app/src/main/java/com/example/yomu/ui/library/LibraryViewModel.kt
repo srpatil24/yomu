@@ -184,7 +184,7 @@ class LibraryViewModel @Inject constructor(
     fun removeFromLibrary(novel: Novel) {
         viewModelScope.launch {
             try {
-                novelRepository.removeFromLibrary(novel.id)
+            novelRepository.removeFromLibrary(novel.id)
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to remove novel from library"
             }

@@ -54,7 +54,7 @@
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Global Search"
-                    android:src="@drawable/ic_public_24"
+                    android:src="@drawable/ic_travel_explore_24"
                     app:tint="@color/toolbar_text" />
 
             </LinearLayout>

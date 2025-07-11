@@ -43,7 +43,7 @@
             android:ellipsize="end"
             app:layout_constraintTop_toTopOf="@id/sourceIcon"
             app:layout_constraintStart_toEndOf="@id/sourceIcon"
-            app:layout_constraintEnd_toStartOf="@id/sourceVersion"
+            app:layout_constraintEnd_toStartOf="@id/sourceSettings"
             tools:text="Royal Road" />
 
         <!-- Source language -->
@@ -60,21 +60,8 @@
             android:ellipsize="end"
             app:layout_constraintTop_toBottomOf="@id/sourceName"
             app:layout_constraintStart_toEndOf="@id/sourceIcon"
-            app:layout_constraintEnd_toStartOf="@id/sourceVersion"
-            tools:text="English" />
-
-        <!-- Source version -->
-        <TextView
-            android:id="@+id/sourceVersion"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:textAppearance="?attr/textAppearanceCaption"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp"
-            app:layout_constraintTop_toTopOf="@id/sourceIcon"
             app:layout_constraintEnd_toStartOf="@id/sourceSettings"
-            tools:text="v1.0" />
+            tools:text="English" />
 
         <!-- Settings button (gear icon) -->
         <ImageButton
@@ -85,6 +72,18 @@
             android:src="@drawable/ic_settings_24"
             android:contentDescription="Source settings"
             app:tint="?attr/colorOnSurface"
+            app:layout_constraintTop_toTopOf="@id/sourceIcon"
+            app:layout_constraintEnd_toStartOf="@id/sourcePinButton" />
+
+        <!-- Pin button -->
+        <ImageButton
+            android:id="@+id/sourcePinButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_keep_outline_24"
+            android:contentDescription="Pin source"
+            app:tint="?attr/colorOnSurfaceVariant"
             app:layout_constraintTop_toTopOf="@id/sourceIcon"
             app:layout_constraintEnd_toEndOf="parent" />
 

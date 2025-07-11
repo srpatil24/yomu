@@ -13,5 +13,6 @@ data class Extension(
     val version: String,
     val isActive: Boolean,
     val isSystem: Boolean,
+    val isPinned: Boolean = false,
     val filePath: String? = null
 ) 

@@ -26,7 +26,7 @@ import com.example.yomu.data.entities.RepoExtensionCrossRef
         TrackedRepo::class,
         RepoExtensionCrossRef::class
     ],
-    version = 5
+    version = 6
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -96,6 +96,15 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE chapters ADD COLUMN `isRead` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
+         * Adds the isPinned column to the extensions table to track pinned sources.
+         */
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE extensions ADD COLUMN `isPinned` INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

@@ -181,6 +181,15 @@ class ExtensionManager(
     }
     
     /**
+     * Toggle extension pin status
+     */
+    suspend fun toggleExtensionPinStatus(extensionId: String, isPinned: Boolean) {
+        withContext(ioDispatcher) {
+            extensionDao.updateExtensionPinStatus(extensionId, isPinned)
+        }
+    }
+    
+    /**
      * Get extension info from database
      */
     fun getExtensionInfo(): Flow<List<Extension>> {

@@ -7,11 +7,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ExtensionDao {
     
-    @Query("SELECT * FROM extensions ORDER BY name ASC")
+    @Query("SELECT * FROM extensions ORDER BY isPinned DESC, name ASC")
     fun getAllExtensions(): Flow<List<Extension>>
     
-    @Query("SELECT * FROM extensions WHERE isActive = 1 ORDER BY name ASC")
+    @Query("SELECT * FROM extensions WHERE isActive = 1 ORDER BY isPinned DESC, name ASC")
     fun getEnabledExtensions(): Flow<List<Extension>>
+    
+    @Query("SELECT * FROM extensions WHERE isPinned = 1 ORDER BY name ASC")
+    fun getPinnedExtensions(): Flow<List<Extension>>
     
     @Query("SELECT * FROM extensions WHERE id = :extensionId")
     suspend fun getExtensionById(extensionId: String): Extension?
@@ -33,6 +36,9 @@ interface ExtensionDao {
     
     @Query("UPDATE extensions SET isActive = :isEnabled WHERE id = :extensionId")
     suspend fun updateExtensionStatus(extensionId: String, isEnabled: Boolean)
+    
+    @Query("UPDATE extensions SET isPinned = :isPinned WHERE id = :extensionId")
+    suspend fun updateExtensionPinStatus(extensionId: String, isPinned: Boolean)
     
     @Query("UPDATE extensions SET version = :version WHERE id = :extensionId")
     suspend fun updateExtensionVersion(extensionId: String, version: String)

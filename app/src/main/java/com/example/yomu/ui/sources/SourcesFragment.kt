@@ -98,7 +98,8 @@ class SourcesFragment : Fragment() {
     private fun setupRecyclerView() {
         adapter = ExtensionAdapter(
             onDeleteRequested = { extension -> confirmDeleteExtension(extension) },
-            onExtensionClick = { extension -> openSearch(extension) }
+            onExtensionClick = { extension -> openSearch(extension) },
+            onPinToggle = { extension, isPinned -> viewModel.togglePin(extension, isPinned) }
         )
         binding.sourcesRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.sourcesRecycler.adapter = adapter
