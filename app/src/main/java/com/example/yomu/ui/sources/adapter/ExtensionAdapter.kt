@@ -6,10 +6,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.data.entities.Extension
-import com.example.yomu.databinding.ItemExtensionBinding
-import com.bumptech.glide.Glide
+import com.example.yomu.databinding.ItemSourceBinding
 import com.example.yomu.util.SourceIconUtil
-import com.example.yomu.R
 import android.widget.PopupMenu
 
 class ExtensionAdapter(
@@ -18,7 +16,7 @@ class ExtensionAdapter(
 ) : ListAdapter<Extension, ExtensionAdapter.ExtensionViewHolder>(DiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ExtensionViewHolder {
-        val binding = ItemExtensionBinding.inflate(
+        val binding = ItemSourceBinding.inflate(
             LayoutInflater.from(parent.context),
             parent,
             false
@@ -31,13 +29,14 @@ class ExtensionAdapter(
     }
 
     inner class ExtensionViewHolder(
-        private val binding: ItemExtensionBinding
+        private val binding: ItemSourceBinding
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(extension: Extension) {
-            binding.extensionName.text = extension.name
-            binding.extensionVersion.text = "v${extension.version}"
+            binding.sourceName.text = extension.name
+            binding.sourceVersion.text = "v${extension.version}"
+            binding.sourceLanguage.text = getLanguageName(extension.lang)
 
-            // Load (and cache) favicon locally for offline support
+            // Load source icon
             val dummyNovel = com.example.yomu.data.entities.Novel(
                 id = "tmp_${extension.id}",
                 title = extension.name,
@@ -47,14 +46,30 @@ class ExtensionAdapter(
                 description = "",
                 coverUrl = ""
             )
-            SourceIconUtil.loadSourceIcon(binding.extensionIcon, dummyNovel)
+            SourceIconUtil.loadSourceIcon(binding.sourceIcon, dummyNovel)
 
             // Root click opens search
             binding.root.setOnClickListener { onExtensionClick(extension) }
 
-            // Gear icon click opens popup
-            binding.extensionOptions.setOnClickListener { v ->
+            // Settings button click opens popup
+            binding.sourceSettings.setOnClickListener { v ->
                 showOptions(v, extension)
+            }
+        }
+
+        private fun getLanguageName(langCode: String): String {
+            return when (langCode.lowercase()) {
+                "en" -> "English"
+                "jp", "ja" -> "Japanese"
+                "cn", "zh" -> "Chinese"
+                "kr", "ko" -> "Korean"
+                "es" -> "Spanish"
+                "fr" -> "French"
+                "de" -> "German"
+                "it" -> "Italian"
+                "pt" -> "Portuguese"
+                "ru" -> "Russian"
+                else -> langCode.uppercase()
             }
         }
 
@@ -68,7 +83,7 @@ class ExtensionAdapter(
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     0 -> {
-                        val info = "URL: ${extension.sourceUrl}"
+                        val info = "URL: ${extension.sourceUrl}\nLanguage: ${getLanguageName(extension.lang)}\nVersion: ${extension.version}"
                         androidx.appcompat.app.AlertDialog.Builder(context)
                             .setTitle(extension.name)
                             .setMessage(info)
