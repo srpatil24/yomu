@@ -10,6 +10,7 @@ import com.example.yomu.R
 import com.example.yomu.databinding.FragmentSettingsBinding
 import com.example.yomu.ui.settings.appearance.AppearanceActivity
 import com.example.yomu.databinding.ItemSettingsCategoryBinding
+import com.example.yomu.databinding.ItemSettingsToggleBinding
 
 class SettingsFragment : Fragment() {
 
@@ -28,32 +29,34 @@ class SettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        setupRow(binding.categoryDownloads, R.drawable.ic_download_24, "Download Queue") {
-            startActivity(Intent(requireContext(), com.example.yomu.ui.download.DownloadQueueActivity::class.java))
+        // Setup toggle options
+        setupToggle(binding.toggleOfflineMode, R.drawable.portable_wifi_off_24px, "Offline mode", "Uses only downloads") { isEnabled ->
+            // TODO: Implement offline mode logic
         }
 
-        setupRow(binding.categoryBackup, R.drawable.ic_download_done_24, getString(R.string.backup)) {
-            launchPlaceholder(getString(R.string.backup))
+        setupToggle(binding.toggleIncognitoMode, R.drawable.domino_mask_24px, "Incognito mode", "Pause history") { isEnabled ->
+            // TODO: Implement incognito mode logic
+        }
+
+        // Setup category rows
+        setupRow(binding.categoryDownloads, R.drawable.ic_download_24, "Download Queue") {
+            startActivity(Intent(requireContext(), com.example.yomu.ui.download.DownloadQueueActivity::class.java))
         }
 
         setupRow(binding.categoryRepositories, R.drawable.ic_explore_24, getString(R.string.title_repositories)) {
             startActivity(Intent(requireContext(), com.example.yomu.ui.repositories.RepositoriesActivity::class.java))
         }
 
-        setupRow(binding.categoryCategories, R.drawable.ic_library_books_24, getString(R.string.categories)) {
-            launchPlaceholder(getString(R.string.categories))
+        setupRow(binding.categoryBackup, R.drawable.archive_24px, getString(R.string.backup)) {
+            launchPlaceholder(getString(R.string.backup))
         }
 
-        setupRow(binding.categoryStyles, R.drawable.ic_filter_list_24, getString(R.string.styles)) {
-            launchPlaceholder(getString(R.string.styles))
-        }
-
-        setupRow(binding.categoryAnalytics, R.drawable.ic_dashboard_black_24dp, getString(R.string.analytics)) {
+        setupRow(binding.categoryAnalytics, R.drawable.area_chart_24px, getString(R.string.analytics)) {
             launchPlaceholder(getString(R.string.analytics))
         }
 
-        setupRow(binding.categoryAppearance, R.drawable.ic_text_increase, getString(R.string.appearance)) {
-            startActivity(Intent(requireContext(), AppearanceActivity::class.java))
+        setupRow(binding.categoryCategories, R.drawable.ic_library_books_24, getString(R.string.categories)) {
+            launchPlaceholder(getString(R.string.categories))
         }
 
         setupRow(binding.categoryAdvanced, R.drawable.ic_settings_24, getString(R.string.advanced)) {
@@ -62,6 +65,15 @@ class SettingsFragment : Fragment() {
 
         setupRow(binding.categoryAbout, R.drawable.ic_share_24, getString(R.string.about)) {
             launchPlaceholder(getString(R.string.about))
+        }
+    }
+
+    private fun setupToggle(binding: ItemSettingsToggleBinding, iconRes: Int, title: String, description: String, onToggle: (Boolean) -> Unit) {
+        binding.icon.setImageResource(iconRes)
+        binding.title.text = title
+        binding.description.text = description
+        binding.toggle.setOnCheckedChangeListener { _, isChecked ->
+            onToggle(isChecked)
         }
     }
 

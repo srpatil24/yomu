@@ -149,8 +149,8 @@ class UpdatesAdapter(
                         downloadButton.visibility = View.VISIBLE
                         
                         if (isDownloaded) {
-                            // Show checkmark for downloaded chapters
-                            downloadButton.setImageResource(R.drawable.ic_check_outline_24)
+                            // Show download done icon for downloaded chapters
+                            downloadButton.setImageResource(R.drawable.ic_download_done_24)
                             downloadButton.setOnClickListener {
                                 onDeleteDownloadClick(updateEntry)
                             }

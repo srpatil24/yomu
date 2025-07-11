@@ -23,62 +23,89 @@
             android:paddingTop="16dp"
             android:paddingBottom="32dp" />
 
+        <!-- First divider -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/header_background"
-            android:layout_marginBottom="24dp" />
+            android:alpha="0.3"
+            android:layout_marginBottom="16dp" />
 
-        <!-- Settings categories -->
+        <!-- Offline mode toggle -->
+        <include
+            android:id="@+id/toggleOfflineMode"
+            layout="@layout/item_settings_toggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
+        <!-- Incognito mode toggle -->
+        <include
+            android:id="@+id/toggleIncognitoMode"
+            layout="@layout/item_settings_toggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- Second divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/header_background"
+            android:alpha="0.3"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Download Queue -->
         <include
             android:id="@+id/categoryDownloads"
             layout="@layout/item_settings_category"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <include
-            android:id="@+id/categoryBackup"
-            layout="@layout/item_settings_category"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
+        <!-- Repositories -->
         <include
             android:id="@+id/categoryRepositories"
             layout="@layout/item_settings_category"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <!-- Backup -->
         <include
-            android:id="@+id/categoryCategories"
+            android:id="@+id/categoryBackup"
             layout="@layout/item_settings_category"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <include
-            android:id="@+id/categoryStyles"
-            layout="@layout/item_settings_category"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
+        <!-- Analytics -->
         <include
             android:id="@+id/categoryAnalytics"
             layout="@layout/item_settings_category"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <!-- Categories -->
         <include
-            android:id="@+id/categoryAppearance"
+            android:id="@+id/categoryCategories"
             layout="@layout/item_settings_category"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <!-- Third divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/header_background"
+            android:alpha="0.3"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Advanced -->
         <include
             android:id="@+id/categoryAdvanced"
             layout="@layout/item_settings_category"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <!-- About -->
         <include
             android:id="@+id/categoryAbout"
             layout="@layout/item_settings_category"
