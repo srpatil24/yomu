@@ -5,40 +5,58 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="12dp"
+    android:padding="6dp"
     android:gravity="center_vertical"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true">
 
-    <!-- Cover Image -->
-    <ImageView
-        android:id="@+id/coverImage"
-        android:layout_width="56dp"
-        android:layout_height="80dp"
-        android:scaleType="centerCrop"
-        android:background="@drawable/rounded_corner_background"
-        android:clipToOutline="true"
-        tools:src="@drawable/ic_library_books_24" />
+    <!-- Cover Image (clickable for novel details) -->
+    <FrameLayout
+        android:id="@+id/coverContainer"
+        android:layout_width="40dp"
+        android:layout_height="56dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/coverImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:background="@drawable/rounded_corner_background"
+            android:clipToOutline="true"
+            tools:src="@drawable/ic_library_books_24" />
+
+    </FrameLayout>
 
     <!-- Novel and Chapter Info -->
     <LinearLayout
+        android:id="@+id/textContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp">
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="6dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
 
         <TextView
             android:id="@+id/novelTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Novel Title"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurface"
             android:textStyle="bold"
-            android:maxLines="2"
+            android:maxLines="1"
             android:ellipsize="end"
             tools:text="The Amazing Novel That Has a Very Long Title" />
 
@@ -47,23 +65,40 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Chapter Title"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:layout_marginTop="4dp"
-            android:maxLines="2"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
             android:ellipsize="end"
             tools:text="Chapter 123: The Final Battle Begins" />
 
     </LinearLayout>
 
     <!-- Download Button -->
-    <ImageButton
-        android:id="@+id/downloadButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_download_24"
-        android:contentDescription="Download chapter"
-        app:tint="?attr/colorOnSurfaceVariant" />
+    <FrameLayout
+        android:layout_width="36dp"
+        android:layout_height="36dp">
+
+        <ImageButton
+            android:id="@+id/downloadButton"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_download_24"
+            android:contentDescription="Download chapter"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <!-- Progress indicator for download -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/downloadProgress"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:visibility="gone"
+            android:indeterminate="true"
+            app:indicatorSize="24dp"
+            app:trackThickness="2dp" />
+
+    </FrameLayout>
 
 </LinearLayout> 

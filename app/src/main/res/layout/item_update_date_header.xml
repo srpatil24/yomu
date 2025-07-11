@@ -16,12 +16,7 @@
         android:textAppearance="?attr/textAppearanceSubtitle1"
         android:textColor="?attr/colorPrimary"
         android:textStyle="bold"
-        android:paddingBottom="4dp" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?attr/colorOutlineVariant"
-        android:alpha="0.5" />
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp" />
 
 </LinearLayout> 

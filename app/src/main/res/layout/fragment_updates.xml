@@ -70,7 +70,7 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingBottom="16dp"
+            android:paddingBottom="80dp"
             tools:listitem="@layout/item_update_entry" />
 
     </LinearLayout>

@@ -113,6 +113,25 @@ class UpdatesViewModel @Inject constructor(
         }
     }
 
+    suspend fun isChapterDownloaded(chapterId: String): Boolean {
+        return try {
+            val chapter = novelRepository.getChapterById(chapterId)
+            chapter?.isDownloaded == true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun deleteChapterDownload(chapterId: String) {
+        viewModelScope.launch {
+            try {
+                novelRepository.removeChapterDownload(chapterId)
+            } catch (e: Exception) {
+                _error.value = "Failed to delete chapter: ${e.message}"
+            }
+        }
+    }
+
     fun clearError() {
         _error.value = null
     }
