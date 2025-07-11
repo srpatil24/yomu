@@ -113,8 +113,47 @@ class ReaderActivity : AppCompatActivity() {
             true
         }
 
+        // New paragraph spacing controls
+        binding.decreaseParagraphSpacingButton.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                viewModel.decreaseParagraphSpacing()
+            }
+            true
+        }
+
+        binding.increaseParagraphSpacingButton.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                viewModel.increaseParagraphSpacing()
+            }
+            true
+        }
+
+        // New paragraph indent controls
+        binding.decreaseParagraphIndentButton.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                viewModel.decreaseParagraphIndent()
+            }
+            true
+        }
+
+        binding.increaseParagraphIndentButton.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                viewModel.increaseParagraphIndent()
+            }
+            true
+        }
+
         // Quick bar buttons
         binding.backButton.setOnClickListener { finish() }
+
+        // New toggle buttons
+        binding.translateButton.setOnClickListener {
+            viewModel.toggleTranslation()
+        }
+
+        binding.ttsButton.setOnClickListener {
+            viewModel.toggleTTS()
+        }
 
         binding.fullscreenButton.setOnClickListener {
             toggleImmersiveMode()
@@ -123,6 +162,24 @@ class ReaderActivity : AppCompatActivity() {
         binding.rotationLockButton.setOnClickListener {
             toggleOrientationLock()
             updateRotationIcon()
+        }
+
+        // TTS sliders
+        binding.ttsSpeedSlider.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                viewModel.setTTSSpeed(value)
+            }
+        }
+
+        binding.ttsPitchSlider.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                viewModel.setTTSPitch(value)
+            }
+        }
+
+        // Auto next chapter switch
+        binding.autoNextChapterSwitch.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setAutoNextChapter(isChecked)
         }
 
         val sheetBehavior = BottomSheetBehavior.from(binding.bottomSheet)
@@ -215,8 +272,59 @@ class ReaderActivity : AppCompatActivity() {
                         }
                     }
                 }
+
+                // Observe new UI states
+                launch {
+                    viewModel.isTranslationEnabled.collect { isEnabled ->
+                        updateTranslateButtonState(isEnabled)
+                    }
+                }
+
+                launch {
+                    viewModel.isTTSEnabled.collect { isEnabled ->
+                        updateTTSButtonState(isEnabled)
+                    }
+                }
+
+                launch {
+                    viewModel.ttsSpeed.collect { speed ->
+                        if (binding.ttsSpeedSlider.value != speed) {
+                            binding.ttsSpeedSlider.value = speed
+                        }
+                    }
+                }
+
+                launch {
+                    viewModel.ttsPitch.collect { pitch ->
+                        if (binding.ttsPitchSlider.value != pitch) {
+                            binding.ttsPitchSlider.value = pitch
+                        }
+                    }
+                }
+
+                launch {
+                    viewModel.autoNextChapter.collect { enabled ->
+                        if (binding.autoNextChapterSwitch.isChecked != enabled) {
+                            binding.autoNextChapterSwitch.isChecked = enabled
+                        }
+                    }
+                }
             }
         }
+    }
+
+    private fun updateTranslateButtonState(isEnabled: Boolean) {
+        // Add visual indication for translation toggle state
+        val alpha = if (isEnabled) 1.0f else 0.5f
+        binding.translateButton.alpha = alpha
+        binding.translateButton.isSelected = isEnabled
+    }
+
+    private fun updateTTSButtonState(isEnabled: Boolean) {
+        // Switch between the two TTS icons based on state
+        val iconRes = if (isEnabled) R.drawable.ic_text_to_speech_on_24 else R.drawable.ic_text_to_speech_24
+        binding.ttsButton.setImageResource(iconRes)
+        binding.ttsButton.isSelected = isEnabled
     }
 
     private fun showError(message: String) {

@@ -64,6 +64,24 @@
                 android:src="@drawable/ic_chevron_left_24"
                 android:contentDescription="@string/action_back" />
 
+            <ImageButton
+                android:id="@+id/translateButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_translate_24"
+                android:contentDescription="Toggle Translation" />
+
+            <ImageButton
+                android:id="@+id/ttsButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_text_to_speech_24"
+                android:contentDescription="Toggle Text to Speech" />
+
             <Space
                 android:layout_width="0dp"
                 android:layout_height="0dp"
@@ -100,37 +118,199 @@
         </LinearLayout>
 
         <!-- Detailed controls -->
-        <LinearLayout
-            android:id="@+id/detailContainer"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="16dp">
+            android:layout_height="wrap_content">
 
-            <TextView
-                android:layout_width="0dp"
+            <LinearLayout
+                android:id="@+id/detailContainer"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Font size"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <ImageButton
-                android:id="@+id/decreaseFontButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/reader_decrease_font"
-                android:src="@drawable/ic_text_decrease" />
+                <!-- Font Size Control -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="16dp">
 
-            <ImageButton
-                android:id="@+id/increaseFontButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/reader_increase_font"
-                android:src="@drawable/ic_text_increase" />
-        </LinearLayout>
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Font size"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                    <ImageButton
+                        android:id="@+id/decreaseFontButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/reader_decrease_font"
+                        android:src="@drawable/ic_text_decrease" />
+
+                    <ImageButton
+                        android:id="@+id/increaseFontButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/reader_increase_font"
+                        android:src="@drawable/ic_text_increase" />
+                </LinearLayout>
+
+                <!-- Paragraph Spacing Control -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="16dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Paragraph spacing"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                    <ImageButton
+                        android:id="@+id/decreaseParagraphSpacingButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Decrease paragraph spacing"
+                        android:src="@drawable/ic_text_decrease" />
+
+                    <ImageButton
+                        android:id="@+id/increaseParagraphSpacingButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Increase paragraph spacing"
+                        android:src="@drawable/ic_text_increase" />
+                </LinearLayout>
+
+                <!-- Paragraph Indent Control -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="24dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Paragraph indent"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                    <ImageButton
+                        android:id="@+id/decreaseParagraphIndentButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Decrease paragraph indent"
+                        android:src="@drawable/ic_text_decrease" />
+
+                    <ImageButton
+                        android:id="@+id/increaseParagraphIndentButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Increase paragraph indent"
+                        android:src="@drawable/ic_text_increase" />
+                </LinearLayout>
+
+                <!-- Text to Speech Section Divider -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Text to Speech"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorPrimary"
+                    android:layout_marginBottom="16dp" />
+
+                <!-- TTS Speed Control -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TTS Speed"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:layout_marginEnd="16dp"
+                        android:minWidth="100dp" />
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/ttsSpeedSlider"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:valueFrom="0.1"
+                        android:valueTo="3.0"
+                        android:value="1.0"
+                        android:stepSize="0.1" />
+                </LinearLayout>
+
+                <!-- TTS Pitch Control -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TTS Pitch"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:layout_marginEnd="16dp"
+                        android:minWidth="100dp" />
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/ttsPitchSlider"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:valueFrom="0.1"
+                        android:valueTo="3.0"
+                        android:value="1.0"
+                        android:stepSize="0.1" />
+                </LinearLayout>
+
+                <!-- Auto Next Chapter Control -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Auto Next Chapter"
+                        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/autoNextChapterSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
 
     <!-- Loading Progress -->

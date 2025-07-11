@@ -369,4 +369,91 @@ class ReaderViewModel @Inject constructor(
     fun clearError() {
         _error.value = null
     }
+
+    // New features for enhanced reader UI
+    
+    // Translation toggle
+    private val _isTranslationEnabled = MutableStateFlow(prefs.getBoolean("translation_enabled", false))
+    val isTranslationEnabled: StateFlow<Boolean> = _isTranslationEnabled.asStateFlow()
+    
+    fun toggleTranslation() {
+        val newValue = !_isTranslationEnabled.value
+        _isTranslationEnabled.value = newValue
+        prefs.edit().putBoolean("translation_enabled", newValue).apply()
+    }
+    
+    // TTS toggle
+    private val _isTTSEnabled = MutableStateFlow(prefs.getBoolean("tts_enabled", false))
+    val isTTSEnabled: StateFlow<Boolean> = _isTTSEnabled.asStateFlow()
+    
+    fun toggleTTS() {
+        val newValue = !_isTTSEnabled.value
+        _isTTSEnabled.value = newValue
+        prefs.edit().putBoolean("tts_enabled", newValue).apply()
+    }
+    
+    // Paragraph spacing
+    private val _paragraphSpacing = MutableStateFlow(prefs.getInt("paragraph_spacing", 100))
+    val paragraphSpacing: StateFlow<Int> = _paragraphSpacing.asStateFlow()
+    
+    fun increaseParagraphSpacing() {
+        val current = _paragraphSpacing.value
+        val new = (current + 10).coerceAtMost(300)
+        _paragraphSpacing.value = new
+        prefs.edit().putInt("paragraph_spacing", new).apply()
+    }
+    
+    fun decreaseParagraphSpacing() {
+        val current = _paragraphSpacing.value
+        val new = (current - 10).coerceAtLeast(50)
+        _paragraphSpacing.value = new
+        prefs.edit().putInt("paragraph_spacing", new).apply()
+    }
+    
+    // Paragraph indent
+    private val _paragraphIndent = MutableStateFlow(prefs.getInt("paragraph_indent", 0))
+    val paragraphIndent: StateFlow<Int> = _paragraphIndent.asStateFlow()
+    
+    fun increaseParagraphIndent() {
+        val current = _paragraphIndent.value
+        val new = (current + 5).coerceAtMost(50)
+        _paragraphIndent.value = new
+        prefs.edit().putInt("paragraph_indent", new).apply()
+    }
+    
+    fun decreaseParagraphIndent() {
+        val current = _paragraphIndent.value
+        val new = (current - 5).coerceAtLeast(0)
+        _paragraphIndent.value = new
+        prefs.edit().putInt("paragraph_indent", new).apply()
+    }
+    
+    // TTS Speed
+    private val _ttsSpeed = MutableStateFlow(prefs.getFloat("tts_speed", 1.0f))
+    val ttsSpeed: StateFlow<Float> = _ttsSpeed.asStateFlow()
+    
+    fun setTTSSpeed(speed: Float) {
+        val clampedSpeed = speed.coerceIn(0.1f, 3.0f)
+        _ttsSpeed.value = clampedSpeed
+        prefs.edit().putFloat("tts_speed", clampedSpeed).apply()
+    }
+    
+    // TTS Pitch
+    private val _ttsPitch = MutableStateFlow(prefs.getFloat("tts_pitch", 1.0f))
+    val ttsPitch: StateFlow<Float> = _ttsPitch.asStateFlow()
+    
+    fun setTTSPitch(pitch: Float) {
+        val clampedPitch = pitch.coerceIn(0.1f, 3.0f)
+        _ttsPitch.value = clampedPitch
+        prefs.edit().putFloat("tts_pitch", clampedPitch).apply()
+    }
+    
+    // Auto Next Chapter
+    private val _autoNextChapter = MutableStateFlow(prefs.getBoolean("auto_next_chapter", false))
+    val autoNextChapter: StateFlow<Boolean> = _autoNextChapter.asStateFlow()
+    
+    fun setAutoNextChapter(enabled: Boolean) {
+        _autoNextChapter.value = enabled
+        prefs.edit().putBoolean("auto_next_chapter", enabled).apply()
+    }
 } 
