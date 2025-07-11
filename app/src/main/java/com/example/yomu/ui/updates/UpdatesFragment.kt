@@ -20,8 +20,10 @@ import com.example.yomu.ui.novel.NovelDetailActivity
 import com.example.yomu.ui.reader.ReaderActivity
 import com.example.yomu.ui.updates.adapter.UpdatesAdapter
 import com.example.yomu.ui.updates.adapter.toAdapterItems
+import com.example.yomu.util.AppModeManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class UpdatesFragment : Fragment() {
@@ -31,6 +33,9 @@ class UpdatesFragment : Fragment() {
 
     private val viewModel: UpdatesViewModel by viewModels()
     private lateinit var adapter: UpdatesAdapter
+
+    @Inject
+    lateinit var appModeManager: AppModeManager
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -147,11 +152,20 @@ class UpdatesFragment : Fragment() {
 
     private fun navigateToChapter(updateEntry: UpdateEntry) {
         try {
-            val intent = Intent(requireContext(), ReaderActivity::class.java).apply {
-                putExtra(ReaderActivity.EXTRA_NOVEL_ID, updateEntry.novelId)
-                putExtra(ReaderActivity.EXTRA_CHAPTER_ID, updateEntry.chapterId)
+            // Check if in offline mode and chapter is not downloaded
+            lifecycleScope.launch {
+                val isDownloaded = viewModel.isChapterDownloaded(updateEntry.chapterId)
+                if (!appModeManager.isNetworkAllowed() && !isDownloaded) {
+                    Toast.makeText(requireContext(), "Chapter not downloaded. Cannot open in offline mode.", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                
+                val intent = Intent(requireContext(), ReaderActivity::class.java).apply {
+                    putExtra(ReaderActivity.EXTRA_NOVEL_ID, updateEntry.novelId)
+                    putExtra(ReaderActivity.EXTRA_CHAPTER_ID, updateEntry.chapterId)
+                }
+                startActivity(intent)
             }
-            startActivity(intent)
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Error opening chapter", Toast.LENGTH_SHORT).show()
         }
@@ -163,12 +177,6 @@ class UpdatesFragment : Fragment() {
         
         // Start download
         viewModel.downloadChapter(updateEntry.chapterId)
-        
-        Toast.makeText(
-            requireContext(),
-            "Downloading: ${updateEntry.chapterTitle}",
-            Toast.LENGTH_SHORT
-        ).show()
         
         // Hide progress after a delay (could be improved with actual download status)
         viewLifecycleOwner.lifecycleScope.launch {

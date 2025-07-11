@@ -62,6 +62,9 @@ interface NovelDao {
     @Query("SELECT * FROM novels WHERE isBookmarked = 1")
     suspend fun getAllBookmarkedOnce(): List<Novel>
 
+    @Query("SELECT * FROM novels WHERE isBookmarked = 1")
+    suspend fun getBookmarkedNovelsOnce(): List<Novel>
+
     @Query("DELETE FROM novels WHERE sourceId = :sourceId")
     suspend fun deleteNovelsBySource(sourceId: String)
 } 

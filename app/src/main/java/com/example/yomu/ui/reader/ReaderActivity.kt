@@ -101,14 +101,14 @@ class ReaderActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         binding.decreaseFontButton.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_UP) {
-                viewModel.changeFontZoom(false)
+                viewModel.decreaseFontSize()
             }
             true
         }
 
         binding.increaseFontButton.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_UP) {
-                viewModel.changeFontZoom(true)
+                viewModel.increaseFontSize()
             }
             true
         }

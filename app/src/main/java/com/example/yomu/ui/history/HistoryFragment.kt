@@ -12,22 +12,28 @@ import com.example.yomu.R
 import com.example.yomu.databinding.FragmentHistoryBinding
 import com.example.yomu.ui.novel.NovelDetailActivity
 import com.example.yomu.repository.NovelRepository
+import com.example.yomu.ui.history.HistoryAdapter
+import com.example.yomu.util.AppModeManager
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import android.widget.Toast
 
 @AndroidEntryPoint
 class HistoryFragment : Fragment() {
 
     private var _binding: FragmentHistoryBinding? = null
     private val binding get() = _binding!!
-    private val viewModel: HistoryViewModel by viewModels()
 
+    private val viewModel: HistoryViewModel by viewModels()
     private lateinit var adapter: HistoryAdapter
 
     @Inject
     lateinit var novelRepository: NovelRepository
+
+    @Inject
+    lateinit var appModeManager: AppModeManager
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHistoryBinding.inflate(inflater, container, false)
@@ -67,6 +73,13 @@ class HistoryFragment : Fragment() {
                         chapter?.id
                     }
                     if (chapterId != null) {
+                        // Check if in offline mode and chapter is not downloaded
+                        val chapter = novelRepository.getChapterById(chapterId)
+                        if (!appModeManager.isNetworkAllowed() && chapter?.isDownloaded != true) {
+                            Toast.makeText(requireContext(), "Chapter not downloaded. Cannot open in offline mode.", Toast.LENGTH_LONG).show()
+                            return@launch
+                        }
+                        
                         val intent = Intent(requireContext(), com.example.yomu.ui.reader.ReaderActivity::class.java).apply {
                             putExtra(com.example.yomu.ui.reader.ReaderActivity.EXTRA_NOVEL_ID, item.novel.id)
                             putExtra(com.example.yomu.ui.reader.ReaderActivity.EXTRA_CHAPTER_ID, chapterId)

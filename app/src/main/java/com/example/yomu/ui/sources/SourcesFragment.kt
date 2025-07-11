@@ -20,7 +20,9 @@ import com.example.yomu.databinding.FragmentSourcesBinding
 import dagger.hilt.android.AndroidEntryPoint
 import com.example.yomu.ui.sources.adapter.ExtensionAdapter
 import com.example.yomu.data.entities.Extension
+import com.example.yomu.util.AppModeManager
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class SourcesFragment : Fragment() {
@@ -32,6 +34,9 @@ class SourcesFragment : Fragment() {
 
     private lateinit var adapter: ExtensionAdapter
     private var isSearchMode = false
+
+    @Inject
+    lateinit var appModeManager: AppModeManager
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -158,6 +163,12 @@ class SourcesFragment : Fragment() {
     }
 
     private fun openSearch(extension: Extension) {
+        // Check if in offline mode
+        if (!appModeManager.isNetworkAllowed()) {
+            Toast.makeText(requireContext(), "Source search is not available in offline mode", Toast.LENGTH_LONG).show()
+            return
+        }
+        
         val context = requireContext()
         val intent = Intent(context, com.example.yomu.ui.search.ExtensionSearchActivity::class.java).apply {
             putExtra(com.example.yomu.ui.search.ExtensionSearchActivity.EXTRA_EXTENSION_ID, extension.id)

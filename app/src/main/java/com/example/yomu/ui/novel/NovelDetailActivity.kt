@@ -24,9 +24,11 @@ import com.example.yomu.ui.reader.ReaderActivity
 import com.example.yomu.ui.novel.sheet.ChapterOptionsBottomSheet
 import com.google.android.material.snackbar.Snackbar
 import com.example.yomu.util.getParcelableExtraCompat
+import com.example.yomu.util.AppModeManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class NovelDetailActivity : AppCompatActivity() {
@@ -34,6 +36,9 @@ class NovelDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNovelDetailBinding
     private val viewModel: NovelDetailViewModel by viewModels()
     private lateinit var chapterAdapter: ChapterListAdapter
+
+    @Inject
+    lateinit var appModeManager: AppModeManager
 
     private var isSelectionMode = false
     private var selectedCount = 0
@@ -71,6 +76,13 @@ class NovelDetailActivity : AppCompatActivity() {
         chapterAdapter = ChapterListAdapter(
             onChapterClick = { chapter ->
                 val novel = viewModel.novel.value ?: return@ChapterListAdapter
+                
+                // Check if in offline mode and chapter is not downloaded
+                if (!appModeManager.isNetworkAllowed() && !chapter.isDownloaded) {
+                    Snackbar.make(binding.root, "Chapter not downloaded. Cannot open in offline mode.", Snackbar.LENGTH_LONG).show()
+                    return@ChapterListAdapter
+                }
+                
                 val intent = Intent(this, ReaderActivity::class.java).apply {
                     putExtra(ReaderActivity.EXTRA_NOVEL_ID, novel.id)
                     putExtra(ReaderActivity.EXTRA_CHAPTER_ID, chapter.id)
@@ -125,6 +137,14 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
 
                 targetChapterId?.let { chapterId ->
+                    val targetChapter = chapters.firstOrNull { it.id == chapterId }
+                    
+                    // Check if in offline mode and chapter is not downloaded
+                    if (!appModeManager.isNetworkAllowed() && targetChapter?.isDownloaded != true) {
+                        Snackbar.make(binding.root, "Target chapter not downloaded. Cannot open in offline mode.", Snackbar.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    
                     val intent = Intent(this@NovelDetailActivity, ReaderActivity::class.java).apply {
                         putExtra(ReaderActivity.EXTRA_NOVEL_ID, novel.id)
                         putExtra(ReaderActivity.EXTRA_CHAPTER_ID, chapterId)

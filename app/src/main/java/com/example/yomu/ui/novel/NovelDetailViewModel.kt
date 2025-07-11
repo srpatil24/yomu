@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.repository.NovelRepository
+import com.example.yomu.repository.OfflineModeException
+import com.example.yomu.util.AppModeManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,10 +17,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
+import android.content.Context
 
 @HiltViewModel
 class NovelDetailViewModel @Inject constructor(
-    private val novelRepository: NovelRepository
+    private val novelRepository: NovelRepository,
+    private val appModeManager: AppModeManager,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context
 ) : ViewModel() {
     
     private val _novel = MutableStateFlow<Novel?>(null)
@@ -70,26 +75,40 @@ class NovelDetailViewModel @Inject constructor(
         } else {
             // Use initial novel data for scraping
             val novel = initialNovel ?: return@launch
-            val scraped = novelRepository.getNovelDetails(novel.url, novel.sourceId)
-            val chapters = novelRepository.getChapterList(novel.url, novel.sourceId)
             
-            // Preserve initial data while adding scraped details
-            val updatedNovel = scraped?.copy(
-                title = novel.title,  // Keep original title
-                author = scraped.author.ifEmpty { novel.author }, // Keep original author if scraped is empty
-                coverUrl = scraped.coverUrl.ifEmpty { novel.coverUrl }, // Keep original cover if scraped is empty
-                description = scraped.description,
-                status = scraped.status,
-                genres = scraped.genres,
-                isBookmarked = false
-            ) ?: novel
-
-            novelRepository.insertNovel(updatedNovel)
-            if (chapters.isNotEmpty()) {
-                novelRepository.insertChapters(chapters)
-                _chapters.value = chapters
+            // Check if network operations are allowed
+            if (!appModeManager.isNetworkAllowed()) {
+                _error.value = "Cannot load novel details in offline mode"
+                _isLoading.value = false
+                return@launch
             }
-            _novel.value = updatedNovel
+            
+            try {
+                val scraped = novelRepository.getNovelDetails(novel.url, novel.sourceId)
+                val chapters = novelRepository.getChapterList(novel.url, novel.sourceId)
+                
+                // Preserve initial data while adding scraped details
+                val updatedNovel = scraped?.copy(
+                    title = novel.title,  // Keep original title
+                    author = scraped.author.ifEmpty { novel.author }, // Keep original author if scraped is empty
+                    coverUrl = scraped.coverUrl.ifEmpty { novel.coverUrl }, // Keep original cover if scraped is empty
+                    description = scraped.description,
+                    status = scraped.status,
+                    genres = scraped.genres,
+                    isBookmarked = false
+                ) ?: novel
+
+                novelRepository.insertNovel(updatedNovel)
+                if (chapters.isNotEmpty()) {
+                    novelRepository.insertChapters(chapters)
+                    _chapters.value = chapters
+                }
+                _novel.value = updatedNovel
+            } catch (e: OfflineModeException) {
+                _error.value = e.message
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Failed to load novel details"
+            }
         }
         _isLoading.value = false
     }
@@ -126,6 +145,11 @@ class NovelDetailViewModel @Inject constructor(
                     val updated = novel.copy(isBookmarked = true, dateAdded = System.currentTimeMillis())
                     novelRepository.updateNovel(updated)
                 } else {
+                    // Check if network operations are allowed for loading chapters
+                    if (!appModeManager.isNetworkAllowed()) {
+                        _error.value = "Cannot add novel to library in offline mode - chapter list not available"
+                        return@launch
+                    }
                     novelRepository.addNovelToLibrary(novel)
                 }
                 _isBookmarked.value = true
@@ -140,13 +164,20 @@ class NovelDetailViewModel @Inject constructor(
     fun downloadChapter(chapter: Chapter) {
         viewModelScope.launch {
             try {
+                // Check if downloads are allowed
+                if (!appModeManager.isNetworkAllowed()) {
+                    _error.value = "Downloads are not available in offline mode"
+                    return@launch
+                }
+                
                 val novel = _novel.value ?: return@launch
-
                 val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
 
                 if (content.isNotEmpty()) {
                     novelRepository.updateChapterContent(chapter.id, content)
                 }
+            } catch (e: OfflineModeException) {
+                _error.value = e.message
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to download chapter"
             }
@@ -211,9 +242,27 @@ class NovelDetailViewModel @Inject constructor(
                 if (chapter.isDownloaded) {
                     novelRepository.removeChapterDownload(chapter.id)
                 } else {
+                    // Check if downloads are allowed
+                    if (!appModeManager.isNetworkAllowed()) {
+                        _error.value = "Downloads are not available in offline mode"
+                        return@launch
+                    }
+                    
+                    // If download queue is NOT paused and this is a single chapter, download immediately for faster UX
+                    if (!com.example.yomu.util.DownloadSettings.isPaused(appContext)) {
+                        try {
+                            novelRepository.downloadSingleChapter(chapter.id)
+                            return@launch
+                        } catch (e: Exception) {
+                            // fall-through – if immediate download fails we enqueue instead
+                        }
+                    }
+                    
                     val novel = _novel.value ?: return@launch
                     novelRepository.enqueueChaptersForDownload(novel, listOf(chapter))
                 }
+            } catch (e: OfflineModeException) {
+                _error.value = e.message
             } catch (e: Exception) {
                 _error.value = e.message ?: "Download toggle failed"
             }
@@ -227,18 +276,43 @@ class NovelDetailViewModel @Inject constructor(
     
     // --- Batch download helpers ---
     suspend fun enqueueDownloadAll() {
+        // Check if downloads are allowed
+        if (!appModeManager.isNetworkAllowed()) {
+            _error.value = "Downloads are not available in offline mode"
+            return
+        }
+        
         val novel = _novel.value ?: return
         val chapters = _chapters.value
         if (chapters.isEmpty()) return
-        novelRepository.enqueueChaptersForDownload(novel, chapters)
+        
+        try {
+            novelRepository.enqueueChaptersForDownload(novel, chapters)
+        } catch (e: OfflineModeException) {
+            _error.value = e.message
+        } catch (e: Exception) {
+            _error.value = e.message ?: "Download failed"
+        }
     }
 
     fun enqueueDownloadSelected(chapterIds: List<String>) {
         viewModelScope.launch {
+            // Check if downloads are allowed
+            if (!appModeManager.isNetworkAllowed()) {
+                _error.value = "Downloads are not available in offline mode"
+                return@launch
+            }
+            
             val novel = _novel.value ?: return@launch
             val chapters = _chapters.value.filter { it.id in chapterIds }
             if (chapters.isNotEmpty()) {
-                novelRepository.enqueueChaptersForDownload(novel, chapters)
+                try {
+                    novelRepository.enqueueChaptersForDownload(novel, chapters)
+                } catch (e: OfflineModeException) {
+                    _error.value = e.message
+                } catch (e: Exception) {
+                    _error.value = e.message ?: "Download failed"
+                }
             }
         }
     }

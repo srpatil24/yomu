@@ -7,6 +7,8 @@ import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
 import com.example.yomu.data.entities.ReadingHistory
 import com.example.yomu.repository.NovelRepository
+import com.example.yomu.repository.OfflineModeException
+import com.example.yomu.util.AppModeManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,7 @@ data class NavigationState(
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     private val novelRepository: NovelRepository,
+    private val appModeManager: AppModeManager,
     private val savedStateHandle: SavedStateHandle,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
@@ -53,6 +56,7 @@ class ReaderViewModel @Inject constructor(
     val chapterList: StateFlow<List<Chapter>> = _chapterList
 
     private var allChapters: List<Chapter> = emptyList()
+    private var availableChapters: List<Chapter> = emptyList() // Filtered list for offline mode
     private var currentChapterIndex: Int = 0
     private var readingStartTime: Long = 0
     private var lastScrollPos: Int = 0
@@ -85,23 +89,45 @@ class ReaderViewModel @Inject constructor(
                 // Load all chapters for navigation
                 novelRepository.getChaptersByNovelId(novelId).collect { chapters ->
                     allChapters = chapters.sortedBy { it.chapterNumber }
-                    _chapterList.value = allChapters
-                    // Find current chapter
-                    val chapterIndex = allChapters.indexOfFirst { it.id == chapterId }
+                    
+                    // Filter chapters based on offline mode
+                    availableChapters = if (appModeManager.isNetworkAllowed()) {
+                        allChapters // All chapters available in online mode
+                    } else {
+                        allChapters.filter { it.isDownloaded } // Only downloaded chapters in offline mode
+                    }
+                    
+                    // Update the UI with available chapters
+                    _chapterList.value = availableChapters
+                    
+                    // Find current chapter in the available chapters list
+                    val chapterIndex = availableChapters.indexOfFirst { it.id == chapterId }
                     if (chapterIndex >= 0) {
                         currentChapterIndex = chapterIndex
-                        val chapter = allChapters[chapterIndex]
-                        // Load chapter content if empty
+                        val chapter = availableChapters[chapterIndex]
+                        
+                        // Load chapter content if needed and allowed
                         if (chapter.content.isEmpty()) {
-                            loadChapterContent(chapter)
+                            if (appModeManager.isNetworkAllowed()) {
+                                loadChapterContent(chapter)
+                            } else {
+                                _error.value = "Chapter not downloaded. Cannot load in offline mode."
+                                _isLoading.value = false
+                                return@collect
+                            }
                         } else {
                             _currentChapter.value = chapter
                         }
+                        
                         updateNavigationState()
                         recordReadingSession(chapter)
                         readMarked = chapter.isRead
                     } else {
-                        _error.value = "Chapter not found"
+                        if (appModeManager.isNetworkAllowed()) {
+                            _error.value = "Chapter not found"
+                        } else {
+                            _error.value = "Chapter not downloaded. Cannot access in offline mode."
+                        }
                     }
                     _isLoading.value = false
                 }
@@ -115,6 +141,13 @@ class ReaderViewModel @Inject constructor(
     private suspend fun loadChapterContent(chapter: Chapter) {
         try {
             val novel = _novel.value ?: return
+            
+            // Check if we can load content (network available)
+            if (!appModeManager.isNetworkAllowed()) {
+                _error.value = "Cannot load chapter content in offline mode"
+                return
+            }
+            
             // Only load content if it's empty
             if (chapter.content.isEmpty()) {
                 val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
@@ -128,20 +161,29 @@ class ReaderViewModel @Inject constructor(
             } else {
                 _currentChapter.value = chapter
             }
+        } catch (e: OfflineModeException) {
+            _error.value = "Cannot load chapter content in offline mode"
         } catch (e: Exception) {
             _error.value = e.message ?: "Failed to load chapter content"
         }
     }
 
     fun navigateNextChapter() {
-        if (currentChapterIndex < allChapters.size - 1) {
+        if (currentChapterIndex < availableChapters.size - 1) {
+            val nextIndex = currentChapterIndex + 1
             saveCurrentProgress()
-            currentChapterIndex++
-            val nextChapter = allChapters[currentChapterIndex]
+            currentChapterIndex = nextIndex
+            val nextChapter = availableChapters[currentChapterIndex]
             
             viewModelScope.launch {
                 if (nextChapter.content.isEmpty()) {
-                    loadChapterContent(nextChapter)
+                    if (appModeManager.isNetworkAllowed()) {
+                        loadChapterContent(nextChapter)
+                    } else {
+                        _error.value = "Next chapter not downloaded. Cannot access in offline mode."
+                        currentChapterIndex = nextIndex - 1 // Revert
+                        return@launch
+                    }
                 } else {
                     _currentChapter.value = nextChapter
                 }
@@ -153,13 +195,20 @@ class ReaderViewModel @Inject constructor(
 
     fun navigatePreviousChapter() {
         if (currentChapterIndex > 0) {
+            val prevIndex = currentChapterIndex - 1
             saveCurrentProgress()
-            currentChapterIndex--
-            val prevChapter = allChapters[currentChapterIndex]
+            currentChapterIndex = prevIndex
+            val prevChapter = availableChapters[currentChapterIndex]
             
             viewModelScope.launch {
                 if (prevChapter.content.isEmpty()) {
-                    loadChapterContent(prevChapter)
+                    if (appModeManager.isNetworkAllowed()) {
+                        loadChapterContent(prevChapter)
+                    } else {
+                        _error.value = "Previous chapter not downloaded. Cannot access in offline mode."
+                        currentChapterIndex = prevIndex + 1 // Revert
+                        return@launch
+                    }
                 } else {
                     _currentChapter.value = prevChapter
                 }
@@ -167,6 +216,14 @@ class ReaderViewModel @Inject constructor(
                 recordReadingSession(prevChapter)
             }
         }
+    }
+
+    private fun findNextAvailableChapter(fromIndex: Int): Int {
+        return if (fromIndex + 1 < availableChapters.size) fromIndex + 1 else -1
+    }
+
+    private fun findPreviousAvailableChapter(fromIndex: Int): Int {
+        return if (fromIndex - 1 >= 0) fromIndex - 1 else -1
     }
 
     fun updateScrollPosition(scrollY: Int, progressPercent: Int) {
@@ -186,8 +243,8 @@ class ReaderViewModel @Inject constructor(
         )
         _navigationState.value = updatedState
 
-        // Mark as read if near the bottom (>=95%) and not already marked.
-        if (!readMarked && progressPercent >= 95) {
+        // Mark as read if near the bottom (>=95%) and not already marked - respect incognito mode
+        if (!readMarked && progressPercent >= 95 && appModeManager.shouldSaveProgress()) {
             readMarked = true
             viewModelScope.launch {
                 novelRepository.setChapterReadStatus(currentChapter.id, true)
@@ -203,6 +260,11 @@ class ReaderViewModel @Inject constructor(
         val chapter = _currentChapter.value ?: return
         val novel = _novel.value ?: return
         
+        // Only save progress if not in incognito mode
+        if (!appModeManager.shouldSaveProgress()) {
+            return
+        }
+        
         val scrollPos = lastScrollPos
         viewModelScope.launch {
             // Update novel's last read chapter and scroll position in DB
@@ -215,76 +277,96 @@ class ReaderViewModel @Inject constructor(
                 novelRepository.setChapterReadStatus(chapter.id, true)
             }
             
-            // Save detailed reading history
-            val readingTime = System.currentTimeMillis() - readingStartTime
-            val history = ReadingHistory(
-                novelId = novel.id,
-                chapterId = chapter.id,
-                chapterNumber = chapter.chapterNumber,
-                scrollPosition = scrollPos,
-                totalProgress = calculateTotalProgress().toFloat(),
-                readingTime = readingTime,
-                timestamp = System.currentTimeMillis()
-            )
-            
-            novelRepository.insertReadingHistory(history)
+            // Save detailed reading history - respect incognito mode
+            if (appModeManager.shouldTrackHistory()) {
+                val readingTime = System.currentTimeMillis() - readingStartTime
+                val history = ReadingHistory(
+                    novelId = novel.id,
+                    chapterId = chapter.id,
+                    chapterNumber = chapter.chapterNumber,
+                    scrollPosition = scrollPos,
+                    totalProgress = calculateTotalProgress().toFloat(),
+                    readingTime = readingTime,
+                    timestamp = System.currentTimeMillis()
+                )
+                
+                novelRepository.insertReadingHistory(history)
+            }
         }
     }
 
     private fun recordReadingSession(chapter: Chapter) {
         readingStartTime = System.currentTimeMillis()
-        lastScrollPos = chapter.scrollPosition
-        lastProgressPercent = 0
         readMarked = chapter.isRead
-        
-        viewModelScope.launch {
-            // Update novel's last read timestamp
-            val novel = _novel.value ?: return@launch
-            novelRepository.updateReadingProgress(novel.id, chapter.chapterNumber)
-        }
     }
 
     private fun updateNavigationState() {
+        val hasNext = currentChapterIndex < availableChapters.size - 1
+        val hasPrevious = currentChapterIndex > 0
+        
+        val currentChapter = _currentChapter.value
         val state = NavigationState(
-            hasPrevious = currentChapterIndex > 0,
-            hasNext = currentChapterIndex < allChapters.size - 1,
-            currentChapterNumber = _currentChapter.value?.chapterNumber ?: 0,
-            totalChapters = allChapters.size,
-            progressText = "Chapter ${_currentChapter.value?.chapterNumber ?: 0} of ${allChapters.size}"
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            currentChapterNumber = currentChapter?.chapterNumber ?: 0,
+            totalChapters = if (appModeManager.isNetworkAllowed()) allChapters.size else availableChapters.size,
+            progressText = currentChapter?.let { 
+                if (appModeManager.isNetworkAllowed()) {
+                    "Chapter ${it.chapterNumber} • ${lastProgressPercent}%"
+                } else {
+                    "Chapter ${it.chapterNumber} • ${lastProgressPercent}% (Downloaded: ${currentChapterIndex + 1}/${availableChapters.size})"
+                }
+            } ?: ""
         )
         _navigationState.value = state
     }
 
-    private fun calculateTotalProgress(): Int {
-        if (allChapters.isEmpty()) return 0
-        return ((currentChapterIndex + 1).toFloat() / allChapters.size.toFloat() * 100).toInt()
+    private fun calculateTotalProgress(): Double {
+        val chaptersToConsider = if (appModeManager.isNetworkAllowed()) allChapters else availableChapters
+        if (chaptersToConsider.isEmpty()) return 0.0
+        val readChapters = chaptersToConsider.count { it.isRead }
+        return (readChapters.toDouble() / chaptersToConsider.size) * 100.0
     }
 
-    fun clearError() {
-        _error.value = null
+    fun setFontZoom(zoom: Int) {
+        _fontZoom.value = zoom
+        prefs.edit().putInt("font_zoom", zoom).apply()
     }
 
-    fun getCurrentChapterIndex(): Int = currentChapterIndex
+    fun increaseFontSize() {
+        val current = _fontZoom.value
+        val new = (current + 10).coerceAtMost(200)
+        setFontZoom(new)
+    }
+
+    fun decreaseFontSize() {
+        val current = _fontZoom.value
+        val new = (current - 10).coerceAtLeast(50)
+        setFontZoom(new)
+    }
 
     fun onPageSelected(position: Int) {
-        if (position in allChapters.indices) {
+        if (position >= 0 && position < availableChapters.size) {
             currentChapterIndex = position
-            val chapter = allChapters[position]
+            val chapter = availableChapters[position]
+
+            // If the chapter content is missing (not downloaded) load it when online
             viewModelScope.launch {
-                _isLoading.value = true
-                loadChapterContent(chapter)
-                _isLoading.value = false
+                if (chapter.content.isEmpty()) {
+                    if (appModeManager.isNetworkAllowed()) {
+                        loadChapterContent(chapter)
+                    } else {
+                        _error.value = "Chapter not downloaded. Cannot load in offline mode."
+                    }
+                } else {
+                    _currentChapter.value = chapter
+                }
                 updateNavigationState()
-                recordReadingSession(chapter)
-                readMarked = chapter.isRead
             }
         }
     }
 
-    fun changeFontZoom(increase: Boolean) {
-        val current = _fontZoom.value
-        val newZoom = (current + if (increase) 10 else -10).coerceIn(50, 200)
-        _fontZoom.value = newZoom
-        prefs.edit().putInt("font_zoom", newZoom).apply()
+    fun clearError() {
+        _error.value = null
     }
 } 
