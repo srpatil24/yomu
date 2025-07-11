@@ -299,6 +299,33 @@ class JsonExtensionSource(
             this.attr("data-lazy-src").takeIf { it.isNotBlank() } ?: // common alt attribute
             this.attr("src")
     }
+
+    /**
+     * Get the search page URL for manual browsing
+     */
+    fun getSearchPageUrl(): String {
+        val searchTemplate = config.urls.search
+        
+        // If the search template contains parameters, create a clean search URL
+        return when {
+            searchTemplate.contains("{query}") -> {
+                // Remove query and page parameters to get the search page
+                val cleanSearchPath = searchTemplate
+                    .substringBefore("?") // Remove query parameters
+                    .replace("{query}", "") // Remove query placeholder
+                    .replace("{page}", "") // Remove page placeholder
+                    .removeSuffix("/") // Clean up trailing slash
+                
+                if (cleanSearchPath.startsWith("http")) {
+                    cleanSearchPath
+                } else {
+                    "${baseUrl.trimEnd('/')}$cleanSearchPath"
+                }
+            }
+            searchTemplate.startsWith("http") -> searchTemplate
+            else -> "${baseUrl.trimEnd('/')}$searchTemplate"
+        }.ifEmpty { baseUrl }
+    }
 }
 
 suspend fun OkHttpClient.get(url: String): String = withContext(Dispatchers.IO) {

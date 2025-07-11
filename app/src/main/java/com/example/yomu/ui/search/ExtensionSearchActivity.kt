@@ -15,7 +15,8 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.yomu.R
-import com.example.yomu.data.repository.ExtensionRepository
+import com.example.yomu.extensions.ExtensionManager
+import com.example.yomu.extensions.JsonExtensionSource
 import com.example.yomu.databinding.ActivityExtensionSearchBinding
 import com.example.yomu.ui.novel.NovelDetailActivity
 import com.example.yomu.ui.search.adapter.SearchNovelAdapter
@@ -32,7 +33,7 @@ class ExtensionSearchActivity : AppCompatActivity() {
     private lateinit var adapter: SearchNovelAdapter
 
     @Inject
-    lateinit var extensionRepository: ExtensionRepository
+    lateinit var extensionManager: ExtensionManager
 
     private var isSearchMode = false
     private var displayMode = SearchNovelAdapter.DisplayMode.COMFORTABLE_GRID
@@ -226,47 +227,40 @@ class ExtensionSearchActivity : AppCompatActivity() {
     private fun openInWebView() {
         val extensionId = intent.getStringExtra(EXTRA_EXTENSION_ID) ?: return
         
-        lifecycleScope.launch {
-            try {
-                val extension = extensionRepository.getExtensionById(extensionId)
-                if (extension != null) {
-                    val searchUrl = buildSearchUrl(extension.sourceUrl)
+        try {
+            val extensionSource = extensionManager.getExtensionSource(extensionId)
+            
+            when {
+                extensionSource is JsonExtensionSource -> {
+                    // Get the actual search URL from the extension configuration
+                    val searchUrl = getSearchUrlFromExtension(extensionSource)
                     val intent = WebViewActivity.createIntent(
-                        this@ExtensionSearchActivity,
+                        this,
                         searchUrl,
-                        extension.name
+                        extensionSource.name
                     )
                     startActivity(intent)
-                } else {
-                    Toast.makeText(this@ExtensionSearchActivity, "Extension not found", Toast.LENGTH_SHORT).show()
                 }
-            } catch (e: Exception) {
-                Toast.makeText(this@ExtensionSearchActivity, "Failed to open web view: ${e.message}", Toast.LENGTH_SHORT).show()
+                extensionSource != null -> {
+                    // For non-JSON extensions, fall back to base URL
+                    val intent = WebViewActivity.createIntent(
+                        this,
+                        extensionSource.baseUrl,
+                        extensionSource.name
+                    )
+                    startActivity(intent)
+                }
+                else -> {
+                    Toast.makeText(this, "Extension not found or not loaded", Toast.LENGTH_SHORT).show()
+                }
             }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Failed to open web view: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun buildSearchUrl(sourceUrl: String): String {
-        // Clean up the source URL and build a search URL
-        val baseUrl = sourceUrl.removeSuffix("/")
-        
-        // Try to construct a search URL based on common patterns
-        return when {
-            sourceUrl.contains("novelupdates", ignoreCase = true) -> "$baseUrl/series-finder/"
-            sourceUrl.contains("royalroad", ignoreCase = true) -> "$baseUrl/fictions/search"
-            sourceUrl.contains("scribblehub", ignoreCase = true) -> "$baseUrl/series-finder/"
-            sourceUrl.contains("webnovel", ignoreCase = true) -> "$baseUrl/search"
-            sourceUrl.contains("lightnovelworld", ignoreCase = true) -> "$baseUrl/search"
-            sourceUrl.contains("novelfull", ignoreCase = true) -> "$baseUrl/search"
-            sourceUrl.contains("readlightnovel", ignoreCase = true) -> "$baseUrl/search-novel"
-            else -> {
-                // Try common search paths
-                when {
-                    sourceUrl.contains("/") -> "$baseUrl/search"
-                    else -> sourceUrl // fallback to base URL
-                }
-            }
-        }
+    private fun getSearchUrlFromExtension(extensionSource: JsonExtensionSource): String {
+        return extensionSource.getSearchPageUrl()
     }
 
     private fun enterSearchMode() {
