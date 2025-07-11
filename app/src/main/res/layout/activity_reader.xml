@@ -64,6 +64,11 @@
                 android:src="@drawable/ic_chevron_left_24"
                 android:contentDescription="@string/action_back" />
 
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <ImageButton
                 android:id="@+id/translateButton"
                 android:layout_width="40dp"
@@ -82,15 +87,11 @@
                 android:src="@drawable/ic_text_to_speech_24"
                 android:contentDescription="Toggle Text to Speech" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
             <ImageButton
                 android:id="@+id/fullscreenButton"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_visibility_24"
                 android:contentDescription="@string/reader_fullscreen" />
@@ -99,6 +100,7 @@
                 android:id="@+id/rotationLockButton"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_screen_rotation_24"
                 android:contentDescription="@string/reader_rotation_lock" />
