@@ -97,6 +97,30 @@
             android:exported="false"
             android:theme="@style/Theme.Yomu.NoActionBar" />
 
+        <!-- Backup Activity -->
+        <activity
+            android:name=".ui.settings.backup.BackupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
+        <!-- Categories Activity -->
+        <activity
+            android:name=".ui.settings.categories.CategoriesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
+        <!-- Settings Categories Activity -->
+        <activity
+            android:name=".ui.settings.SettingsCategoriesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
+        <!-- Downloads Settings Activity -->
+        <activity
+            android:name=".ui.settings.downloads.DownloadsSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Yomu.NoActionBar" />
+
         <!-- Disable the default WorkManager initializer because we provide
              a custom Configuration via YomuApplication (Hilt-enabled
              WorkerFactory).  This avoids WorkManager falling back to its

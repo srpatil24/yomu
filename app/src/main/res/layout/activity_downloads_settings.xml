@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@color/toolbar_background"
+            app:titleTextColor="@color/toolbar_text"
+            app:navigationIconTint="@color/toolbar_text"
+            app:title="Downloads" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Only on Wi-Fi toggle -->
+            <include
+                android:id="@+id/toggleOnlyWifi"
+                layout="@layout/item_downloads_settings_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- Auto-download divider -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Auto-download"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorPrimary"
+                android:textStyle="bold"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp"
+                android:layout_marginStart="16dp" />
+
+            <!-- Download new chapters toggle -->
+            <include
+                android:id="@+id/toggleDownloadNewChapters"
+                layout="@layout/item_downloads_settings_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- Download Library toggle -->
+            <include
+                android:id="@+id/toggleDownloadLibrary"
+                layout="@layout/item_downloads_settings_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- Download ahead divider -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Download ahead"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorPrimary"
+                android:textStyle="bold"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp"
+                android:layout_marginStart="16dp" />
+
+            <!-- Auto download while reading (with popup) -->
+            <include
+                android:id="@+id/optionAutoDownloadWhileReading"
+                layout="@layout/item_downloads_settings_option"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- Delete chapters divider -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Delete chapters"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorPrimary"
+                android:textStyle="bold"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp"
+                android:layout_marginStart="16dp" />
+
+            <!-- After manually marked as read toggle -->
+            <include
+                android:id="@+id/toggleDeleteAfterRead"
+                layout="@layout/item_downloads_settings_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- After reading automatically delete toggle -->
+            <include
+                android:id="@+id/toggleAutoDelete"
+                layout="@layout/item_downloads_settings_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

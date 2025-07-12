@@ -60,7 +60,7 @@ class SettingsFragment : Fragment() {
         }
 
         setupRow(binding.categoryBackup, R.drawable.archive_24px, getString(R.string.backup)) {
-            launchPlaceholder(getString(R.string.backup))
+            startActivity(Intent(requireContext(), com.example.yomu.ui.settings.backup.BackupActivity::class.java))
         }
 
         setupRow(binding.categoryAnalytics, R.drawable.area_chart_24px, getString(R.string.analytics)) {
@@ -68,11 +68,11 @@ class SettingsFragment : Fragment() {
         }
 
         setupRow(binding.categoryCategories, R.drawable.ic_library_books_24, getString(R.string.categories)) {
-            launchPlaceholder(getString(R.string.categories))
+            startActivity(Intent(requireContext(), com.example.yomu.ui.settings.categories.CategoriesActivity::class.java))
         }
 
-        setupRow(binding.categoryAdvanced, R.drawable.ic_settings_24, getString(R.string.advanced)) {
-            launchPlaceholder(getString(R.string.advanced))
+        setupRow(binding.categoryAdvanced, R.drawable.ic_settings_24, "Settings") {
+            startActivity(Intent(requireContext(), com.example.yomu.ui.settings.SettingsCategoriesActivity::class.java))
         }
 
         setupRow(binding.categoryAbout, R.drawable.ic_share_24, getString(R.string.about)) {
@@ -115,6 +115,15 @@ class SettingsFragment : Fragment() {
     private fun setupRow(binding: ItemSettingsCategoryBinding, iconRes: Int, title: String, onClick: () -> Unit) {
         binding.icon.setImageResource(iconRes)
         binding.title.text = title
+        binding.description.visibility = View.GONE // Hide description for regular rows
+        binding.root.setOnClickListener { onClick() }
+    }
+
+    private fun setupRow(binding: ItemSettingsCategoryBinding, iconRes: Int, title: String, description: String, onClick: () -> Unit) {
+        binding.icon.setImageResource(iconRes)
+        binding.title.text = title
+        binding.description.text = description
+        binding.description.visibility = View.VISIBLE
         binding.root.setOnClickListener { onClick() }
     }
 
