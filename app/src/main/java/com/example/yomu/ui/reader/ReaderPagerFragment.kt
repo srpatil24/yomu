@@ -130,12 +130,20 @@ class ReaderPagerFragment : Fragment() {
 
             val highlightScript = """
                 <script>
-                    function highlightTtsSentence(i){
+                    function highlightAndScroll(i, doScroll){
                         var prev=document.querySelector('.ttsCurrent');
                         if(prev) prev.classList.remove('ttsCurrent');
                         if(i<0) return;
                         var el=document.querySelector('span[data-idx="'+i+'"]');
-                        if(el) el.classList.add('ttsCurrent');
+                        if(!el) return;
+                        el.classList.add('ttsCurrent');
+                        if(doScroll){
+                            el.scrollIntoView({behavior:'smooth', block:'center'});
+                        }
+                    }
+                    function clearHighlight(){
+                        var prev=document.querySelector('.ttsCurrent');
+                        if(prev) prev.classList.remove('ttsCurrent');
                     }
                 </script>
             """.trimIndent()
@@ -184,26 +192,12 @@ class ReaderPagerFragment : Fragment() {
             viewModel.ttsSentenceIndex.collect { idx ->
                 if (idx < 0) return@collect
 
-                if (viewModel.autoScrollSentence.value) {
-                    contentView?.let { webView ->
-                        // Compute approximate Y based on percentage through chapter
-                        val total = viewModel.totalSentencesInChapter.value
-                        if (total > 0) {
-                            val progress = idx.toFloat() / total.toFloat()
-                            val contentHeight = (webView.contentHeight * webView.scale).toInt()
-                            val viewHeight = webView.height
-                            val maxScroll = (contentHeight - viewHeight).coerceAtLeast(1)
-                            val y = (progress * maxScroll).toInt()
-                            webView.evaluateJavascript("window.scrollTo({top:$y,behavior:'smooth'});", null)
-                        }
-                    }
-                }
-
-                if (viewModel.highlightSentence.value) {
-                    contentView?.evaluateJavascript("highlightTtsSentence($idx)", null)
+                val js = if (viewModel.highlightSentence.value) {
+                    "highlightAndScroll($idx, ${viewModel.autoScrollSentence.value})"
                 } else {
-                    contentView?.evaluateJavascript("highlightTtsSentence(-1)", null)
+                    "clearHighlight()"
                 }
+                contentView?.evaluateJavascript(js, null)
             }
         }
 
@@ -211,15 +205,22 @@ class ReaderPagerFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.highlightSentence.collect { enabled ->
                 val idx = viewModel.ttsSentenceIndex.value
-                if (enabled) {
-                    contentView?.evaluateJavascript("highlightTtsSentence($idx)", null)
-                } else {
-                    contentView?.evaluateJavascript("highlightTtsSentence(-1)", null)
+                val js = if(enabled) "highlightAndScroll($idx, ${viewModel.autoScrollSentence.value})" else "clearHighlight()"
+                contentView?.evaluateJavascript(js, null)
+            }
+        }
+
+        // Observe auto-scroll toggle so we can scroll when turned on
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.autoScrollSentence.collect { auto ->
+                if(auto && viewModel.highlightSentence.value){
+                    val idx = viewModel.ttsSentenceIndex.value
+                    contentView?.evaluateJavascript("highlightAndScroll($idx, true)", null)
                 }
             }
         }
 
-        // Observe paragraph spacing changes -> update CSS variable
+        // Observe line spacing (paragraph spacing) changes -> update CSS variable
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.paragraphSpacing.collect { spacing ->
                 contentView?.evaluateJavascript("document.documentElement.style.setProperty('--para-spacing', '$spacing');", null)
