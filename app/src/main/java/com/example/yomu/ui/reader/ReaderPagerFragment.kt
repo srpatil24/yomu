@@ -122,7 +122,11 @@ class ReaderPagerFragment : Fragment() {
         fun prepareHtml(content: String): Pair<String, String> {
             val bodyWithSpans = wrapSentencesInHtml(content)
             val highlightCss = ".ttsSentence.ttsCurrent{background-color:rgba(255,215,0,0.25);transition:background-color 0.2s ease;}"
-            val css = ReaderThemeUtil.getEffectiveCss(requireContext()) + "\n" + highlightCss
+
+            // Base theme CSS + dynamic paragraph style variables
+            val baseCss = ReaderThemeUtil.getEffectiveCss(requireContext())
+            val dynamicCss = """:root{--para-spacing:${viewModel.paragraphSpacing.value};--para-indent:${viewModel.paragraphIndent.value}px;} p{line-height:calc(var(--para-spacing)*1%);text-indent:var(--para-indent);}"""
+            val css = baseCss + "\n" + highlightCss + "\n" + dynamicCss
 
             val highlightScript = """
                 <script>
@@ -190,7 +194,7 @@ class ReaderPagerFragment : Fragment() {
                             val viewHeight = webView.height
                             val maxScroll = (contentHeight - viewHeight).coerceAtLeast(1)
                             val y = (progress * maxScroll).toInt()
-                            webView.post { webView.scrollTo(0, y) }
+                            webView.evaluateJavascript("window.scrollTo({top:$y,behavior:'smooth'});", null)
                         }
                     }
                 }
@@ -212,6 +216,20 @@ class ReaderPagerFragment : Fragment() {
                 } else {
                     contentView?.evaluateJavascript("highlightTtsSentence(-1)", null)
                 }
+            }
+        }
+
+        // Observe paragraph spacing changes -> update CSS variable
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.paragraphSpacing.collect { spacing ->
+                contentView?.evaluateJavascript("document.documentElement.style.setProperty('--para-spacing', '$spacing');", null)
+            }
+        }
+
+        // Observe paragraph indent changes -> update CSS variable
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.paragraphIndent.collect { indent ->
+                contentView?.evaluateJavascript("document.documentElement.style.setProperty('--para-indent', '${indent}px');", null)
             }
         }
 
