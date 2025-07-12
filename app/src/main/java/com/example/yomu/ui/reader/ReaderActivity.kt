@@ -182,6 +182,21 @@ class ReaderActivity : AppCompatActivity() {
             viewModel.setAutoNextChapter(isChecked)
         }
 
+        // Reset TTS Progress
+        binding.resetTTSProgressButton.setOnClickListener {
+            viewModel.resetTTSProgress()
+        }
+
+        // Highlight sentence switch
+        binding.highlightSentenceSwitch.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setHighlightSentence(isChecked)
+        }
+
+        // Auto scroll to sentence switch
+        binding.autoScrollSentenceSwitch.setOnCheckedChangeListener { _, isChecked ->
+            viewModel.setAutoScrollSentence(isChecked)
+        }
+
         val sheetBehavior = BottomSheetBehavior.from(binding.bottomSheet)
 
         binding.expandButton.setOnClickListener {
@@ -309,6 +324,24 @@ class ReaderActivity : AppCompatActivity() {
                         }
                     }
                 }
+
+                // Observe highlight toggle
+                launch {
+                    viewModel.highlightSentence.collect { enabled ->
+                        if (binding.highlightSentenceSwitch.isChecked != enabled) {
+                            binding.highlightSentenceSwitch.isChecked = enabled
+                        }
+                    }
+                }
+
+                // Observe auto scroll toggle
+                launch {
+                    viewModel.autoScrollSentence.collect { enabled ->
+                        if (binding.autoScrollSentenceSwitch.isChecked != enabled) {
+                            binding.autoScrollSentenceSwitch.isChecked = enabled
+                        }
+                    }
+                }
             }
         }
     }
@@ -335,6 +368,9 @@ class ReaderActivity : AppCompatActivity() {
         super.onPause()
         // Save reading progress when leaving the activity
         viewModel.saveReadingProgress()
+
+        // Ensure TTS stops when leaving reader
+        viewModel.handleActivityPaused()
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {

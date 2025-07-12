@@ -125,6 +125,32 @@ class ReaderPagerFragment : Fragment() {
             }
         }
 
+        // Observe TTS sentence index for auto-scroll
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.ttsSentenceIndex.collect { idx ->
+                if (idx < 0) return@collect
+
+                if (viewModel.autoScrollSentence.value) {
+                    contentView?.let { webView ->
+                        // Compute approximate Y based on percentage through chapter
+                        val total = viewModel.totalSentencesInChapter.value
+                        if (total > 0) {
+                            val progress = idx.toFloat() / total.toFloat()
+                            val contentHeight = (webView.contentHeight * webView.scale).toInt()
+                            val viewHeight = webView.height
+                            val maxScroll = (contentHeight - viewHeight).coerceAtLeast(1)
+                            val y = (progress * maxScroll).toInt()
+                            webView.post { webView.scrollTo(0, y) }
+                        }
+                    }
+                }
+
+                if (viewModel.highlightSentence.value) {
+                    // TODO: Implement highlight using JS spans or other method
+                }
+            }
+        }
+
         // Restore scroll position after layout
         contentView?.post {
             contentView?.scrollTo(0, scrollPosition)

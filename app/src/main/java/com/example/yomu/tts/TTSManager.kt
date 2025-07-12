@@ -60,7 +60,7 @@ class TTSManager(
         startSentenceIdx: Int = 0,
         onSentenceIndexChanged: (Int) -> Unit = {},
         onChapterCompleted: () -> Unit = {}
-    ) {
+    ): Int {
         // Lazy init TTS engine if needed.
         if (tts == null) {
             tts = TextToSpeech(context, this)
@@ -75,6 +75,8 @@ class TTSManager(
         if (engineReady) {
             speakCurrentSentence(flush = true)
         }
+
+        return sentences.size
     }
 
     fun pause() {

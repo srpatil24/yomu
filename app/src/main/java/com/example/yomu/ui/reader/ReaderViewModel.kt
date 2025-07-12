@@ -364,6 +364,10 @@ class ReaderViewModel @Inject constructor(
                     _currentChapter.value = chapter
                 }
                 updateNavigationState()
+
+                if (_isTTSEnabled.value) {
+                    startTTS()
+                }
             }
         }
     }
@@ -453,6 +457,51 @@ class ReaderViewModel @Inject constructor(
         prefs.edit().putBoolean("auto_next_chapter", enabled).apply()
     }
 
+    // Highlight current sentence toggle
+    private val _highlightSentence = MutableStateFlow(prefs.getBoolean("tts_highlight_sentence", false))
+    val highlightSentence: StateFlow<Boolean> = _highlightSentence.asStateFlow()
+
+    fun setHighlightSentence(enabled: Boolean) {
+        _highlightSentence.value = enabled
+        prefs.edit().putBoolean("tts_highlight_sentence", enabled).apply()
+    }
+
+    // Auto scroll to current sentence toggle
+    private val _autoScrollSentence = MutableStateFlow(prefs.getBoolean("tts_auto_scroll", false))
+    val autoScrollSentence: StateFlow<Boolean> = _autoScrollSentence.asStateFlow()
+
+    fun setAutoScrollSentence(enabled: Boolean) {
+        _autoScrollSentence.value = enabled
+        prefs.edit().putBoolean("tts_auto_scroll", enabled).apply()
+    }
+
+    // Current TTS sentence index observable for UI (highlight/scroll)
+    private val _ttsSentenceIndex = MutableStateFlow(-1)
+    val ttsSentenceIndex: StateFlow<Int> = _ttsSentenceIndex.asStateFlow()
+
+    // Total sentences in current chapter observable
+    private val _totalSentencesInChapter = MutableStateFlow(0)
+    val totalSentencesInChapter: StateFlow<Int> = _totalSentencesInChapter.asStateFlow()
+
+    // Reset TTS progress
+    fun resetTTSProgress() {
+        val chapter = _currentChapter.value ?: return
+        ttsManager.clearProgress(chapter.id)
+
+        if (_isTTSEnabled.value) {
+            // Restart from beginning
+            stopTTS() // will also toggle flag off
+            _isTTSEnabled.value = true // re-enable flag before start
+            startTTS()
+        }
+    }
+
+    fun handleActivityPaused() {
+        if (_isTTSEnabled.value) {
+            stopTTS()
+        }
+    }
+
     // ----------------------------------------------------------------------
     // Text-To-Speech orchestration
     // ----------------------------------------------------------------------
@@ -481,19 +530,22 @@ class ReaderViewModel @Inject constructor(
 
         val plainText = HtmlCompat.fromHtml(chapter.content, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
 
-        ttsManager.playChapter(
+        val totalSentences = ttsManager.playChapter(
             chapterId = chapter.id,
             text = plainText,
             startSentenceIdx = startIdx,
             onSentenceIndexChanged = { idx ->
                 // Persist handled internally, but we also sync scroll progress heuristically.
                 // Could map idx to percent but kept optional for now.
+                _ttsSentenceIndex.value = idx
             },
             onChapterCompleted = {
                 // When a chapter is finished via TTS
                 onTTSCompletedChapter()
             }
         )
+        // Inform observers about total sentences for potential progress mapping if needed.
+        _totalSentencesInChapter.value = totalSentences
     }
 
     private fun pauseTTS() {
@@ -502,6 +554,8 @@ class ReaderViewModel @Inject constructor(
 
     private fun stopTTS() {
         ttsManager.stop()
+        _isTTSEnabled.value = false
+        prefs.edit().putBoolean("tts_enabled", false).apply()
     }
 
     private fun onTTSCompletedChapter() {
