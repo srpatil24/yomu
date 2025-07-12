@@ -76,7 +76,7 @@ class ReaderPagerFragment : Fragment() {
 
         // Configure WebView
         contentView?.settings?.apply {
-            javaScriptEnabled = false
+            javaScriptEnabled = true
             builtInZoomControls = true
             displayZoomControls = false
             useWideViewPort = false
@@ -90,12 +90,62 @@ class ReaderPagerFragment : Fragment() {
             gestureDetector.onTouchEvent(event) || v.onTouchEvent(event)
         }
 
+        // Helper to split plain text into sentences (same logic as TTSManager)
+        fun splitIntoSentences(text: String): List<String> {
+            val it = java.text.BreakIterator.getSentenceInstance(java.util.Locale.getDefault())
+            it.setText(text)
+            val list = mutableListOf<String>()
+            var start = it.first()
+            var end = it.next()
+            while (end != java.text.BreakIterator.DONE) {
+                val sentence = text.substring(start, end).trim()
+                if (sentence.isNotEmpty()) list.add(sentence)
+                start = end
+                end = it.next()
+            }
+            return list
+        }
+
+        // Wrap each sentence in <span data-idx="n"> ... </span>
+        fun wrapSentencesInHtml(html: String): String {
+            val plainText = androidx.core.text.HtmlCompat.fromHtml(html, androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
+            val sentences = splitIntoSentences(plainText)
+            var processed = html
+            sentences.forEachIndexed { idx, sentence ->
+                val escaped = java.util.regex.Pattern.quote(sentence)
+                val regex = Regex(escaped)
+                processed = processed.replaceFirst(regex, "<span class=\"ttsSentence\" data-idx=\"$idx\">$sentence</span>")
+            }
+            return processed
+        }
+
+        fun prepareHtml(content: String): Pair<String, String> {
+            val bodyWithSpans = wrapSentencesInHtml(content)
+            val highlightCss = ".ttsSentence.ttsCurrent{background-color:rgba(255,215,0,0.25);transition:background-color 0.2s ease;}"
+            val css = ReaderThemeUtil.getEffectiveCss(requireContext()) + "\n" + highlightCss
+
+            val highlightScript = """
+                <script>
+                    function highlightTtsSentence(i){
+                        var prev=document.querySelector('.ttsCurrent');
+                        if(prev) prev.classList.remove('ttsCurrent');
+                        if(i<0) return;
+                        var el=document.querySelector('span[data-idx="'+i+'"]');
+                        if(el) el.classList.add('ttsCurrent');
+                    }
+                </script>
+            """.trimIndent()
+
+            val htmlWithTitle = buildHtmlWithTitle(bodyWithSpans) + highlightScript
+            return Pair(htmlWithTitle, css)
+        }
+
         // Apply initial content if available
         chapterContent?.let { content ->
             if (content.isNotEmpty()) {
                 contentView?.let { webView ->
-                    val css = ReaderThemeUtil.getEffectiveCss(requireContext())
-                    ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(content), css)
+                    val (htmlStr, cssStr) = prepareHtml(content)
+                    ReaderThemeUtil.applyStyledHtml(webView, htmlStr, cssStr)
                 }
             }
         }
@@ -105,8 +155,8 @@ class ReaderPagerFragment : Fragment() {
             viewModel.currentChapter.collect { chapter ->
                 if (chapter != null && chapter.id == chapterId && chapter.content.isNotEmpty()) {
                     contentView?.let { webView ->
-                        val css = ReaderThemeUtil.getEffectiveCss(requireContext())
-                        ReaderThemeUtil.applyStyledHtml(webView, buildHtmlWithTitle(chapter.content), css)
+                        val (htmlStr, cssStr) = prepareHtml(chapter.content)
+                        ReaderThemeUtil.applyStyledHtml(webView, htmlStr, cssStr)
 
                         // Ensure we return to the previous scroll position after reloading content.
                         webView.post {
@@ -146,7 +196,21 @@ class ReaderPagerFragment : Fragment() {
                 }
 
                 if (viewModel.highlightSentence.value) {
-                    // TODO: Implement highlight using JS spans or other method
+                    contentView?.evaluateJavascript("highlightTtsSentence($idx)", null)
+                } else {
+                    contentView?.evaluateJavascript("highlightTtsSentence(-1)", null)
+                }
+            }
+        }
+
+        // Observe highlight toggle to apply/clear highlight immediately
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.highlightSentence.collect { enabled ->
+                val idx = viewModel.ttsSentenceIndex.value
+                if (enabled) {
+                    contentView?.evaluateJavascript("highlightTtsSentence($idx)", null)
+                } else {
+                    contentView?.evaluateJavascript("highlightTtsSentence(-1)", null)
                 }
             }
         }
