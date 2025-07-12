@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.cancel
+import androidx.core.text.HtmlCompat
 
 data class NavigationState(
     val hasPrevious: Boolean = false,
@@ -386,12 +388,6 @@ class ReaderViewModel @Inject constructor(
     private val _isTTSEnabled = MutableStateFlow(prefs.getBoolean("tts_enabled", false))
     val isTTSEnabled: StateFlow<Boolean> = _isTTSEnabled.asStateFlow()
     
-    fun toggleTTS() {
-        val newValue = !_isTTSEnabled.value
-        _isTTSEnabled.value = newValue
-        prefs.edit().putBoolean("tts_enabled", newValue).apply()
-    }
-    
     // Paragraph spacing
     private val _paragraphSpacing = MutableStateFlow(prefs.getInt("paragraph_spacing", 100))
     val paragraphSpacing: StateFlow<Int> = _paragraphSpacing.asStateFlow()
@@ -455,5 +451,115 @@ class ReaderViewModel @Inject constructor(
     fun setAutoNextChapter(enabled: Boolean) {
         _autoNextChapter.value = enabled
         prefs.edit().putBoolean("auto_next_chapter", enabled).apply()
+    }
+
+    // ----------------------------------------------------------------------
+    // Text-To-Speech orchestration
+    // ----------------------------------------------------------------------
+
+    private val ttsManager: com.example.yomu.tts.TTSManager by lazy {
+        com.example.yomu.tts.TTSManager(appContext).apply {
+            setRate(_ttsSpeed.value)
+            setPitch(_ttsPitch.value)
+        }
+    }
+
+    /**
+     * Start or resume TTS playback from the saved sentence index for the current chapter.
+     */
+    private fun startTTS() {
+        val chapter = _currentChapter.value ?: return
+        if (chapter.content.isEmpty()) {
+            _error.value = "Cannot start TTS – chapter content is empty"
+            return
+        }
+
+        val startIdx = ttsManager.savedProgress(chapter.id)
+
+        ttsManager.setRate(_ttsSpeed.value)
+        ttsManager.setPitch(_ttsPitch.value)
+
+        val plainText = HtmlCompat.fromHtml(chapter.content, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
+
+        ttsManager.playChapter(
+            chapterId = chapter.id,
+            text = plainText,
+            startSentenceIdx = startIdx,
+            onSentenceIndexChanged = { idx ->
+                // Persist handled internally, but we also sync scroll progress heuristically.
+                // Could map idx to percent but kept optional for now.
+            },
+            onChapterCompleted = {
+                // When a chapter is finished via TTS
+                onTTSCompletedChapter()
+            }
+        )
+    }
+
+    private fun pauseTTS() {
+        ttsManager.pause()
+    }
+
+    private fun stopTTS() {
+        ttsManager.stop()
+    }
+
+    private fun onTTSCompletedChapter() {
+        val chapter = _currentChapter.value ?: return
+
+        // Mark as read & save progress like reaching >= 95%
+        viewModelScope.launch {
+            // Mark chapter as read (respect incognito mode handled in repo)
+            novelRepository.setChapterReadStatus(chapter.id, true)
+        }
+
+        // Clear saved TTS progress so replay starts from beginning next time
+        ttsManager.clearProgress(chapter.id)
+
+        // Auto-advance logic
+        if (_autoNextChapter.value && currentChapterIndex < availableChapters.size - 1) {
+            navigateNextChapter()
+
+            // Wait until the _currentChapter StateFlow emits a new chapter before restarting TTS
+            viewModelScope.launch {
+                currentChapter.collect { newChapter ->
+                    if (newChapter != null && newChapter.id != chapter.id) {
+                        startTTS()
+                        this.cancel()
+                    }
+                }
+            }
+        } else {
+            // Disable TTS toggle in UI when finished
+            _isTTSEnabled.value = false
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        ttsManager.shutdown()
+    }
+
+    // Update TTSManager when user changes speed or pitch in real-time
+    init {
+        viewModelScope.launch {
+            _ttsSpeed.collect { ttsManager.setRate(it) }
+        }
+        viewModelScope.launch {
+            _ttsPitch.collect { ttsManager.setPitch(it) }
+        }
+    }
+
+    // Modify toggleTTS to actually start/stop TTS
+    fun toggleTTS() {
+        val newValue = !_isTTSEnabled.value
+        _isTTSEnabled.value = newValue
+        prefs.edit().putBoolean("tts_enabled", newValue).apply()
+
+        if (newValue) {
+            startTTS()
+        } else {
+            stopTTS()
+        }
     }
 } 
