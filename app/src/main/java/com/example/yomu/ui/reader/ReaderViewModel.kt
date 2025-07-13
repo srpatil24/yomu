@@ -9,6 +9,7 @@ import com.example.yomu.data.entities.ReadingHistory
 import com.example.yomu.repository.NovelRepository
 import com.example.yomu.repository.OfflineModeException
 import com.example.yomu.util.AppModeManager
+import com.example.yomu.util.ReadingProgressManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,7 @@ data class NavigationState(
 class ReaderViewModel @Inject constructor(
     private val novelRepository: NovelRepository,
     private val appModeManager: AppModeManager,
+    private val readingProgressManager: ReadingProgressManager,
     private val savedStateHandle: SavedStateHandle,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
@@ -124,6 +126,15 @@ class ReaderViewModel @Inject constructor(
                         updateNavigationState()
                         recordReadingSession(chapter)
                         readMarked = chapter.isRead
+                        
+                        // Handle auto-download while reading (only if not disabled)
+                        viewModelScope.launch {
+                            val autoDownloadSetting = readingProgressManager.getAutoDownloadSetting()
+                            if (autoDownloadSetting != "Disabled" && autoDownloadSetting != "None") {
+                                readingProgressManager.handleCurrentChapterDownload(novel.id, chapter.chapterNumber)
+                                readingProgressManager.handleAutoDownloadWhileReading(novel.id, chapter.chapterNumber)
+                            }
+                        }
                     } else {
                         if (appModeManager.isNetworkAllowed()) {
                             _error.value = "Chapter not found"
@@ -155,7 +166,15 @@ class ReaderViewModel @Inject constructor(
                 val content = novelRepository.getChapterContent(chapter.url, novel.sourceId)
                 
                 if (content.isNotEmpty()) {
-                    novelRepository.updateChapterContent(chapter.id, content)
+                    // Check if auto-download is disabled
+                    val autoDownloadSetting = readingProgressManager.getAutoDownloadSetting()
+                    if (autoDownloadSetting == "Disabled" || autoDownloadSetting == "None") {
+                        // Don't mark as downloaded, just load content for reading
+                        novelRepository.loadChapterContentForReading(chapter.id, content)
+                    } else {
+                        // Mark as downloaded (original behavior)
+                        novelRepository.updateChapterContent(chapter.id, content)
+                    }
                     _currentChapter.value = chapter.copy(content = content)
                 } else {
                     _error.value = "Failed to load chapter content"
@@ -191,6 +210,13 @@ class ReaderViewModel @Inject constructor(
                 }
                 updateNavigationState()
                 recordReadingSession(nextChapter)
+                
+                // Handle auto-download while reading (only if not disabled)
+                val autoDownloadSetting = readingProgressManager.getAutoDownloadSetting()
+                if (autoDownloadSetting != "Disabled" && autoDownloadSetting != "None") {
+                    readingProgressManager.handleCurrentChapterDownload(_novel.value?.id ?: "", nextChapter.chapterNumber)
+                    readingProgressManager.handleAutoDownloadWhileReading(_novel.value?.id ?: "", nextChapter.chapterNumber)
+                }
             }
         }
     }
@@ -216,6 +242,13 @@ class ReaderViewModel @Inject constructor(
                 }
                 updateNavigationState()
                 recordReadingSession(prevChapter)
+                
+                // Handle auto-download while reading (only if not disabled)
+                val autoDownloadSetting = readingProgressManager.getAutoDownloadSetting()
+                if (autoDownloadSetting != "Disabled" && autoDownloadSetting != "None") {
+                    readingProgressManager.handleCurrentChapterDownload(_novel.value?.id ?: "", prevChapter.chapterNumber)
+                    readingProgressManager.handleAutoDownloadWhileReading(_novel.value?.id ?: "", prevChapter.chapterNumber)
+                }
             }
         }
     }
@@ -277,6 +310,9 @@ class ReaderViewModel @Inject constructor(
             if (lastProgressPercent >= 90 && !readMarked) {
                 readMarked = true
                 novelRepository.setChapterReadStatus(chapter.id, true)
+                
+                // Handle reading progress tracking for downloads/deletions
+                readingProgressManager.handleChapterRead(novel.id, chapter.id, chapter.chapterNumber)
             }
             
             // Save detailed reading history - respect incognito mode

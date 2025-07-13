@@ -76,4 +76,7 @@ interface ChapterDao {
 
     @Query("UPDATE chapters SET content = :content, isDownloaded = 1, dateDownloaded = :timestamp WHERE id = :chapterId")
     suspend fun markChapterDownloaded(chapterId: String, content: String, timestamp: Long)
+    
+    @Query("UPDATE chapters SET content = :content WHERE id = :chapterId")
+    suspend fun updateChapterContentWithoutDownload(chapterId: String, content: String)
 } 

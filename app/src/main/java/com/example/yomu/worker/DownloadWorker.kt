@@ -18,7 +18,8 @@ class DownloadWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val downloadTaskDao: DownloadTaskDao,
-    private val repository: NovelRepository
+    private val repository: NovelRepository,
+    private val downloadSettingsManager: com.example.yomu.util.DownloadSettingsManager
 ) : CoroutineWorker(appContext, params) {
 
     companion object {
@@ -27,7 +28,9 @@ class DownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val extId = inputData.getString(KEY_EXTENSION_ID) ?: return Result.success()
-        if (DownloadSettings.isPaused(applicationContext)) {
+        
+        // Check if downloads are paused or restricted by WiFi-only setting
+        if (DownloadSettings.isPaused(applicationContext) || !downloadSettingsManager.isDownloadAllowed()) {
             return Result.success()
         }
 

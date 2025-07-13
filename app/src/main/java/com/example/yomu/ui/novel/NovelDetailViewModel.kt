@@ -7,6 +7,8 @@ import com.example.yomu.data.entities.Novel
 import com.example.yomu.repository.NovelRepository
 import com.example.yomu.repository.OfflineModeException
 import com.example.yomu.util.AppModeManager
+import com.example.yomu.util.LibraryUpdateManager
+import com.example.yomu.util.ReadingProgressManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,8 @@ import android.content.Context
 class NovelDetailViewModel @Inject constructor(
     private val novelRepository: NovelRepository,
     private val appModeManager: AppModeManager,
+    private val libraryUpdateManager: LibraryUpdateManager,
+    private val readingProgressManager: ReadingProgressManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context
 ) : ViewModel() {
     
@@ -144,6 +148,9 @@ class NovelDetailViewModel @Inject constructor(
                 if (_chapters.value.isNotEmpty()) {
                     val updated = novel.copy(isBookmarked = true, dateAdded = System.currentTimeMillis())
                     novelRepository.updateNovel(updated)
+                    
+                    // Trigger library update for auto-download
+                    libraryUpdateManager.handleNovelAddedToLibrary(novel.id)
                 } else {
                     // Check if network operations are allowed for loading chapters
                     if (!appModeManager.isNetworkAllowed()) {
@@ -151,6 +158,9 @@ class NovelDetailViewModel @Inject constructor(
                         return@launch
                     }
                     novelRepository.addNovelToLibrary(novel)
+                    
+                    // Trigger library update for auto-download
+                    libraryUpdateManager.handleNovelAddedToLibrary(novel.id)
                 }
                 _isBookmarked.value = true
             }
@@ -326,6 +336,11 @@ class NovelDetailViewModel @Inject constructor(
     fun setChaptersReadStatus(chapterIds: List<String>, isRead: Boolean) {
         viewModelScope.launch {
             novelRepository.setChaptersReadStatus(chapterIds, isRead)
+            
+            // Handle delete after manual read marking if setting is enabled
+            if (isRead) {
+                readingProgressManager.handleChaptersMarkedAsRead(chapterIds)
+            }
         }
     }
 } 

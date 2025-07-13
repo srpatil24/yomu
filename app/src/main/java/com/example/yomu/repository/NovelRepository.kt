@@ -28,12 +28,17 @@ class NovelRepository @Inject constructor(
     private val updateDao: UpdateDao,
     private val extensionManager: ExtensionManager,
     private val appModeManager: AppModeManager,
+    private val downloadSettingsManager: com.example.yomu.util.DownloadSettingsManager,
     @ApplicationContext private val appContext: Context,
     @IODispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
     // Novel operations
     fun getBookmarkedNovels(): Flow<List<Novel>> = novelDao.getBookmarkedNovels()
+
+    suspend fun getBookmarkedNovelsOnce(): List<Novel> = withContext(ioDispatcher) {
+        novelDao.getBookmarkedNovelsOnce()
+    }
 
     suspend fun getNovelByIdOnce(novelId: String): Novel? = withContext(ioDispatcher) {
         novelDao.getNovelById(novelId)
@@ -75,6 +80,10 @@ class NovelRepository @Inject constructor(
     // Chapter operations
     fun getChaptersByNovelId(novelId: String): Flow<List<Chapter>> = chapterDao.getChaptersByNovelId(novelId)
 
+    suspend fun getChaptersByNovelIdOnce(novelId: String): List<Chapter> = withContext(ioDispatcher) {
+        chapterDao.getChaptersByNovelIdOnce(novelId)
+    }
+
     fun getDownloadedChapters(novelId: String): Flow<List<Chapter>> = chapterDao.getDownloadedChapters(novelId)
     
     suspend fun getChapterById(chapterId: String): Chapter? = withContext(ioDispatcher) {
@@ -88,6 +97,11 @@ class NovelRepository @Inject constructor(
     suspend fun updateChapterContent(chapterId: String, content: String) = withContext(ioDispatcher) {
         val now = System.currentTimeMillis()
         chapterDao.markChapterDownloaded(chapterId, content, now)
+    }
+    
+    suspend fun loadChapterContentForReading(chapterId: String, content: String) = withContext(ioDispatcher) {
+        // Only update content without marking as downloaded - for reading purposes only
+        chapterDao.updateChapterContentWithoutDownload(chapterId, content)
     }
     
     suspend fun updateScrollPosition(chapterId: String, scrollPosition: Int) = withContext(ioDispatcher) {
@@ -217,6 +231,11 @@ class NovelRepository @Inject constructor(
     suspend fun downloadSingleChapter(chapterId: String) = withContext(ioDispatcher) {
         if (!appModeManager.isNetworkAllowed()) {
             throw OfflineModeException("Downloads are not available in offline mode")
+        }
+        
+        // Check WiFi-only download restrictions
+        if (!downloadSettingsManager.isDownloadAllowed()) {
+            throw Exception("Downloads are not allowed: WiFi-only mode enabled or downloads paused")
         }
         
         val chapter = chapterDao.getChapterById(chapterId) ?: return@withContext

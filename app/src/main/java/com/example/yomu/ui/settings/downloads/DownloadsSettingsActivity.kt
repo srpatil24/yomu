@@ -2,17 +2,23 @@ package com.example.yomu.ui.settings.downloads
 
 import android.os.Bundle
 import android.view.MenuItem
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.yomu.R
 import com.example.yomu.databinding.ActivityDownloadsSettingsBinding
 import com.example.yomu.databinding.ItemDownloadsSettingsToggleBinding
 import com.example.yomu.databinding.ItemDownloadsSettingsOptionBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class DownloadsSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDownloadsSettingsBinding
-    private var currentAutoDownloadOption: String = "Current"
+    private val viewModel: DownloadsSettingsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,6 +28,7 @@ class DownloadsSettingsActivity : AppCompatActivity() {
         setupToolbar()
         setupToggleSettings()
         setupOptionSettings()
+        observeSettings()
     }
 
     private fun setupToolbar() {
@@ -38,7 +45,7 @@ class DownloadsSettingsActivity : AppCompatActivity() {
             "Download only when connected to Wi-Fi",
             false
         ) { isEnabled ->
-            // TODO: Save preference
+            viewModel.setOnlyOnWiFi(isEnabled)
         }
 
         // Download new chapters toggle
@@ -48,7 +55,7 @@ class DownloadsSettingsActivity : AppCompatActivity() {
             "Automatically download new chapters",
             false
         ) { isEnabled ->
-            // TODO: Save preference
+            viewModel.setDownloadNewChapters(isEnabled)
         }
 
         // Download Library toggle
@@ -58,7 +65,7 @@ class DownloadsSettingsActivity : AppCompatActivity() {
             "Download all library chapters",
             false
         ) { isEnabled ->
-            // TODO: Save preference
+            viewModel.setDownloadLibrary(isEnabled)
         }
 
         // After manually marked as read toggle
@@ -68,7 +75,7 @@ class DownloadsSettingsActivity : AppCompatActivity() {
             "Delete chapters after marking as read",
             false
         ) { isEnabled ->
-            // TODO: Save preference
+            viewModel.setDeleteAfterRead(isEnabled)
         }
 
         // After reading automatically delete toggle
@@ -78,7 +85,7 @@ class DownloadsSettingsActivity : AppCompatActivity() {
             "Automatically delete chapters after reading",
             false
         ) { isEnabled ->
-            // TODO: Save preference
+            viewModel.setAutoDelete(isEnabled)
         }
     }
 
@@ -87,9 +94,47 @@ class DownloadsSettingsActivity : AppCompatActivity() {
         setupOption(
             binding.optionAutoDownloadWhileReading,
             "Auto download while reading",
-            currentAutoDownloadOption
+            "Current" // Will be updated by observeSettings
         ) {
             showAutoDownloadDialog()
+        }
+    }
+
+    private fun observeSettings() {
+        lifecycleScope.launch {
+            viewModel.onlyOnWiFi.collectLatest { enabled ->
+                binding.toggleOnlyWifi.toggle.isChecked = enabled
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.downloadNewChapters.collectLatest { enabled ->
+                binding.toggleDownloadNewChapters.toggle.isChecked = enabled
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.downloadLibrary.collectLatest { enabled ->
+                binding.toggleDownloadLibrary.toggle.isChecked = enabled
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.autoDownloadWhileReading.collectLatest { option ->
+                binding.optionAutoDownloadWhileReading.currentValue.text = option
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.deleteAfterRead.collectLatest { enabled ->
+                binding.toggleDeleteAfterRead.toggle.isChecked = enabled
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.autoDelete.collectLatest { enabled ->
+                binding.toggleAutoDelete.toggle.isChecked = enabled
+            }
         }
     }
 
@@ -129,14 +174,14 @@ class DownloadsSettingsActivity : AppCompatActivity() {
             "Next 10 chapters"
         )
         
-        val currentIndex = options.indexOf(currentAutoDownloadOption)
+        val currentOption = viewModel.autoDownloadWhileReading.value
+        val currentIndex = options.indexOf(currentOption)
 
         MaterialAlertDialogBuilder(this)
             .setTitle("Auto download while reading")
             .setSingleChoiceItems(options, currentIndex) { dialog, which ->
-                currentAutoDownloadOption = options[which]
-                binding.optionAutoDownloadWhileReading.currentValue.text = currentAutoDownloadOption
-                // TODO: Save preference
+                val selectedOption = options[which]
+                viewModel.setAutoDownloadWhileReading(selectedOption)
                 dialog.dismiss()
             }
             .setNegativeButton("Cancel") { dialog, _ ->

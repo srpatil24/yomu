@@ -10,13 +10,14 @@
         android:id="@+id/appbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar">
+        android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
             android:id="@+id/collapsing_toolbar"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:contentScrim="?attr/colorPrimary"
+            app:contentScrim="@color/toolbar_background"
+            app:statusBarScrim="@color/toolbar_background"
             app:expandedTitleTextAppearance="@style/TextAppearance.Yomu.AppBar.Expanded"
             app:collapsedTitleTextAppearance="@style/TextAppearance.Yomu.AppBar.Collapsed"
             app:layout_scrollFlags="scroll|exitUntilCollapsed">
@@ -34,6 +35,9 @@
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
+                android:background="@android:color/transparent"
+                app:titleTextColor="@color/toolbar_text"
+                app:navigationIconTint="@color/toolbar_text"
                 app:layout_collapseMode="pin"
                 app:popupTheme="@style/ThemeOverlay.Yomu.PopupMenu" />
 
