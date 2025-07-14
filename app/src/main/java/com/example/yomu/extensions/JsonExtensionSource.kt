@@ -126,9 +126,8 @@ class JsonExtensionSource(
     }
     
     override suspend fun getChapterList(novelUrl: String): List<Chapter> {
-        android.util.Log.d("JsonExtensionSource", "=== Getting chapter list for URL: $novelUrl ===")
-        android.util.Log.d("JsonExtensionSource", "Extension ID: ${config.id}")
-        android.util.Log.d("JsonExtensionSource", "Extension Name: ${config.name}")
+        // Debug info (reduced for performance)
+        android.util.Log.d("JsonExtensionSource", "=== Getting chapters for: ${config.name} ===")
         
         val chapters = mutableListOf<Chapter>()
         val novelId = generateNovelId(novelUrl)
@@ -146,10 +145,9 @@ class JsonExtensionSource(
         }
         
         val selectors = config.selectors.novel
-        android.util.Log.d("JsonExtensionSource", "Chapter list selector: ${selectors.chapterList}")
-        android.util.Log.d("JsonExtensionSource", "Chapter title selector: ${selectors.chapterTitle}")
-        android.util.Log.d("JsonExtensionSource", "Chapter URL selector: ${selectors.chapterUrl}")
-        android.util.Log.d("JsonExtensionSource", "Expand button selector: ${selectors.chapterListExpandButton}")
+        if (!selectors.chapterListExpandButton.isNullOrEmpty()) {
+            android.util.Log.d("JsonExtensionSource", "Using WebView for expand button: ${selectors.chapterListExpandButton}")
+        }
         
         // Check if we need to use WebView for expand button functionality
         val html = if (!selectors.chapterListExpandButton.isNullOrEmpty()) {
@@ -174,17 +172,15 @@ class JsonExtensionSource(
         var currentUrl = chapterListUrl
         var hasNextPage = true
         
-        android.util.Log.d("JsonExtensionSource", "Starting chapter extraction loop")
-        
         while (hasNextPage) {
             val pageHtml = if (currentUrl == chapterListUrl) html else httpClient.get(currentUrl)
             val pageDoc = if (currentUrl == chapterListUrl) document else Jsoup.parse(pageHtml)
             
-            android.util.Log.d("JsonExtensionSource", "Processing page: $currentUrl")
-            
             // Extract chapters from the page
             val chapterElements = pageDoc.select(selectors.chapterList)
-            android.util.Log.d("JsonExtensionSource", "Found ${chapterElements.size} chapter elements with selector: ${selectors.chapterList}")
+            if (chapterElements.size > 0) {
+                android.util.Log.d("JsonExtensionSource", "Found ${chapterElements.size} chapters on page")
+            }
             
             chapterElements.forEach { element ->
                 // Get the chapter title and URL using the specified selectors
@@ -199,8 +195,6 @@ class JsonExtensionSource(
                 } else {
                     element.selectFirst("a")
                 }
-                
-                android.util.Log.d("JsonExtensionSource", "Title element: ${titleElement?.text()}, URL element: ${urlElement?.attr("href")}")
                 
                 if (titleElement != null && urlElement != null) {
                     val chapterTitle = titleElement.text().trim()

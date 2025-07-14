@@ -27,6 +27,7 @@ import com.example.yomu.util.getParcelableExtraCompat
 import com.example.yomu.util.AppModeManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import javax.inject.Inject
 
@@ -52,12 +53,22 @@ class NovelDetailActivity : AppCompatActivity() {
         val novel = intent.getParcelableExtraCompat<Novel>(EXTRA_NOVEL)
             ?: throw IllegalArgumentException("Novel not found in intent extras")
 
-        viewModel.setInitialNovel(novel)
-
-        setupToolbar()
-        setupRecyclerView()
-        setupClickListeners()
-        observeViewModel()
+        // Defer heavy operations to reduce initial lag
+        lifecycleScope.launch {
+            // Set novel data immediately for basic UI
+            viewModel.setInitialNovel(novel)
+            
+            // Setup UI components in order of priority
+            setupToolbar()
+            setupClickListeners()
+            
+            // Defer RecyclerView setup to reduce initial lag
+            kotlinx.coroutines.delay(50)
+            setupRecyclerView()
+            
+            // Start observing after UI is ready
+            observeViewModel()
+        }
 
         binding.swipeRefresh.setOnRefreshListener { viewModel.refreshNovelDetails() }
         
@@ -205,8 +216,28 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
                 launch {
                     viewModel.chapters.collect { chapters ->
-                        chapterAdapter.submitList(chapters)
-                        binding.chapterCountText.text = "${chapters.size} Chapters"
+                        // Memory optimization: Handle large chapter lists more efficiently
+                        if (chapters.size > 1000) {
+                            // For very large lists, suggest GC before submitting
+                            System.gc()
+                            
+                            // Submit in smaller chunks to prevent memory spikes
+                            lifecycleScope.launch {
+                                // Show first 500 chapters immediately for better UX
+                                val initialChapters = chapters.take(500)
+                                chapterAdapter.submitList(initialChapters)
+                                binding.chapterCountText.text = "${chapters.size} Chapters (Showing first ${initialChapters.size})"
+                                
+                                // Load the rest after a short delay
+                                kotlinx.coroutines.delay(500)
+                                chapterAdapter.submitList(chapters)
+                                binding.chapterCountText.text = "${chapters.size} Chapters"
+                            }
+                        } else {
+                            // Normal loading for smaller lists
+                            chapterAdapter.submitList(chapters)
+                            binding.chapterCountText.text = "${chapters.size} Chapters"
+                        }
 
                         if (autoStartPending && chapters.isNotEmpty()) {
                             autoStartPending = false
@@ -329,6 +360,8 @@ class NovelDetailActivity : AppCompatActivity() {
                 .load(novel.coverUrl)
                 .placeholder(R.drawable.placeholder_novel_cover)
                 .error(R.drawable.placeholder_novel_cover)
+                .timeout(10000) // 10 second timeout to prevent hanging
+                .fitCenter() // Optimize image scaling
                 .into(binding.novelCover)
         } else {
             // If no cover URL, just show placeholder

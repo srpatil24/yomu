@@ -20,11 +20,6 @@ class ChapterListAdapter(
     private val selectedIds = mutableSetOf<String>()
     var selectionMode: Boolean = false
         private set
-    
-    // Reuse DateFormat instance to prevent memory issues with large chapter lists
-    private val dateFormat by lazy { 
-        java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.getDefault())
-    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChapterViewHolder {
         val binding = ItemChapterBinding.inflate(
@@ -37,6 +32,17 @@ class ChapterListAdapter(
 
     override fun onBindViewHolder(holder: ChapterViewHolder, position: Int) {
         holder.bind(getItem(position))
+    }
+    
+    override fun onViewRecycled(holder: ChapterViewHolder) {
+        super.onViewRecycled(holder)
+        // Clear heavy references to prevent memory leaks
+        holder.clearBindings()
+    }
+    
+    override fun getItemViewType(position: Int): Int {
+        // Use stable item view type to improve recycling
+        return 0
     }
 
     inner class ChapterViewHolder(
@@ -70,13 +76,8 @@ class ChapterListAdapter(
             binding.apply {
                 chapterTitle.text = chapter.title
                 
-                // Show date if available - using shared DateFormat to prevent memory issues
-                if (chapter.dateUploaded > 0L) {
-                    chapterDate.text = this@ChapterListAdapter.dateFormat.format(java.util.Date(chapter.dateUploaded))
-                    chapterDate.visibility = android.view.View.VISIBLE
-                } else {
-                    chapterDate.visibility = android.view.View.GONE
-                }
+                // Hide chapter dates for better performance
+                chapterDate.visibility = android.view.View.GONE
                 
                 chapterDownloadIcon.visibility = if (selectionMode) android.view.View.GONE else android.view.View.VISIBLE
                 val iconRes = when {
@@ -98,6 +99,16 @@ class ChapterListAdapter(
                 chapterDate.alpha = alpha
                 chapterDownloadIcon.alpha = alpha
                 root.alpha = 1f
+            }
+        }
+        
+        fun clearBindings() {
+            // Clear any heavy references or listeners to prevent memory leaks
+            binding.apply {
+                chapterTitle.text = null
+                root.setOnClickListener(null)
+                root.setOnLongClickListener(null)
+                chapterDownloadIcon.setOnClickListener(null)
             }
         }
 
