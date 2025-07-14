@@ -97,8 +97,9 @@ class JsonExtensionSource(
         // Try multiple ways to get the cover URL
         val coverUrl = when {
             !selectors.cover.isNullOrEmpty() -> {
-                document.selectFirst(selectors.cover)?.attr("src")
-                    ?: document.selectFirst(selectors.cover)?.attr("data-src")
+                // Use getBestImageUrl to handle lazy loading and multiple image source attributes
+                val coverElement = document.selectFirst(selectors.cover)
+                coverElement?.getBestImageUrl()
                     ?: document.selectFirst("meta[property='og:image']")?.attr("content")
                     ?: ""
             }
@@ -426,9 +427,13 @@ class JsonExtensionSource(
     }
     
     private fun Element.getBestImageUrl(): String {
-        return this.attr("data-src").takeIf { it.isNotBlank() } ?: // RoyalRoad lazy load
-            this.attr("data-lazy-src").takeIf { it.isNotBlank() } ?: // common alt attribute
-            this.attr("src")
+        return this.attr("data-src").takeIf { it.isNotBlank() } ?: // Common lazy load
+            this.attr("data-lazy-src").takeIf { it.isNotBlank() } ?: // Alternative lazy load
+            this.attr("data-original").takeIf { it.isNotBlank() } ?: // Some sites use this
+            this.attr("data-img").takeIf { it.isNotBlank() } ?: // NovelBuddy specific
+            this.attr("src").takeIf { it.isNotBlank() } ?: // Standard src
+            this.attr("data-url").takeIf { it.isNotBlank() } ?: // Alternative data attribute
+            ""
     }
 
     /**

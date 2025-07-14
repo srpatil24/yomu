@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.example.yomu.R
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
@@ -362,6 +363,7 @@ class NovelDetailActivity : AppCompatActivity() {
                 .error(R.drawable.placeholder_novel_cover)
                 .timeout(10000) // 10 second timeout to prevent hanging
                 .fitCenter() // Optimize image scaling
+                .diskCacheStrategy(DiskCacheStrategy.ALL) // Cache both original and resized
                 .into(binding.novelCover)
         } else {
             // If no cover URL, just show placeholder
