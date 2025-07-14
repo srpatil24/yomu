@@ -22,16 +22,33 @@ class ChapterListAdapter(
         private set
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChapterViewHolder {
-        val binding = ItemChapterBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return ChapterViewHolder(binding)
+        return try {
+            val binding = ItemChapterBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            ChapterViewHolder(binding)
+        } catch (e: OutOfMemoryError) {
+            // Emergency fallback for memory issues
+            System.gc()
+            val binding = ItemChapterBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            ChapterViewHolder(binding)
+        }
     }
 
     override fun onBindViewHolder(holder: ChapterViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        try {
+            holder.bind(getItem(position))
+        } catch (e: OutOfMemoryError) {
+            // Handle binding memory errors gracefully
+            System.gc()
+            holder.bind(getItem(position))
+        }
     }
     
     override fun onViewRecycled(holder: ChapterViewHolder) {

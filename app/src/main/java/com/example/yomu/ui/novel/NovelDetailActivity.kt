@@ -1,5 +1,6 @@
 package com.example.yomu.ui.novel
 
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -16,6 +17,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.yomu.R
 import com.example.yomu.data.entities.Chapter
 import com.example.yomu.data.entities.Novel
@@ -115,15 +120,25 @@ class NovelDetailActivity : AppCompatActivity() {
         val layoutManager = LinearLayoutManager(this)
         binding.chaptersRecyclerView.layoutManager = layoutManager
         
-        // Set cache sizes to prevent memory issues with large lists
-        binding.chaptersRecyclerView.setItemViewCacheSize(20) // Reduce from default 30
-        binding.chaptersRecyclerView.recycledViewPool.setMaxRecycledViews(0, 40) // Limit recycled views
-        
-        // Disable nested scrolling for better memory performance
-        binding.chaptersRecyclerView.isNestedScrollingEnabled = false
-        
-        // Set drawing cache enabled false to save memory
-        binding.chaptersRecyclerView.setDrawingCacheEnabled(false)
+        // Aggressive memory optimizations for very large chapter lists
+        binding.chaptersRecyclerView.apply {
+            // Reduce cache sizes significantly for large lists
+            setItemViewCacheSize(10) // Reduce from default 30
+            recycledViewPool.setMaxRecycledViews(0, 20) // Limit recycled views
+            
+            // Disable nested scrolling to improve performance
+            isNestedScrollingEnabled = false
+            
+            // Disable item animations for better performance with large datasets
+            itemAnimator = null
+            
+            // Disable drawing cache to save memory for large lists
+            setDrawingCacheEnabled(false)
+            
+            // Additional optimizations for very large lists
+            clipToPadding = false
+            clipChildren = false
+        }
     }
 
     private fun setupClickListeners() {
@@ -217,27 +232,67 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
                 launch {
                     viewModel.chapters.collect { chapters ->
-                        // Memory optimization: Handle large chapter lists more efficiently
-                        if (chapters.size > 1000) {
-                            // For very large lists, suggest GC before submitting
+                        // Clear any existing data to prevent memory leaks
+                        chapterAdapter.submitList(null) {
+                            // Force immediate cleanup
                             System.gc()
-                            
-                            // Submit in smaller chunks to prevent memory spikes
-                            lifecycleScope.launch {
-                                // Show first 500 chapters immediately for better UX
-                                val initialChapters = chapters.take(500)
-                                chapterAdapter.submitList(initialChapters)
-                                binding.chapterCountText.text = "${chapters.size} Chapters (Showing first ${initialChapters.size})"
+                        }
+                        
+                        // Optimized memory-efficient loading for large chapter lists
+                        when {
+                            chapters.size > 2000 -> {
+                                // For very large lists, load efficiently with memory management
+                                android.util.Log.d("NovelDetailActivity", "Large chapter list detected (${chapters.size}), using memory-efficient loading")
                                 
-                                // Load the rest after a short delay
-                                kotlinx.coroutines.delay(500)
-                                chapterAdapter.submitList(chapters)
+                                // Show loading state
+                                binding.progressBar.visibility = View.VISIBLE
+                                binding.chapterCountText.text = "Loading ${chapters.size} Chapters..."
+                                
+                                // Load efficiently in background with memory management
+                                lifecycleScope.launch(Dispatchers.Default) {
+                                    try {
+                                        // Force garbage collection before loading
+                                        System.gc()
+                                        
+                                        // Load all chapters at once but efficiently
+                                        withContext(Dispatchers.Main) {
+                                            chapterAdapter.submitList(chapters.toList()) {
+                                                // Update UI after submission is complete
+                                                binding.progressBar.visibility = View.GONE
+                                                binding.chapterCountText.text = "${chapters.size} Chapters"
+                                                
+                                                // Suggest GC after loading
+                                                System.gc()
+                                            }
+                                        }
+                                    } catch (e: OutOfMemoryError) {
+                                        // Fallback for extreme memory pressure
+                                        withContext(Dispatchers.Main) {
+                                            binding.progressBar.visibility = View.GONE
+                                            binding.chapterCountText.text = "Memory Error - ${chapters.size} Chapters"
+                                            android.util.Log.e("NovelDetailActivity", "OutOfMemoryError loading chapters", e)
+                                        }
+                                    }
+                                }
+                            }
+                            chapters.size > 1000 -> {
+                                // Medium-large lists - memory efficient loading
+                                android.util.Log.d("NovelDetailActivity", "Medium chapter list detected (${chapters.size}), using efficient loading")
+                                
+                                // Force GC before loading
+                                System.gc()
+                                
+                                // Load all at once efficiently
+                                chapterAdapter.submitList(chapters.toList()) {
+                                    binding.chapterCountText.text = "${chapters.size} Chapters"
+                                    System.gc() // Suggest cleanup after load
+                                }
+                            }
+                            else -> {
+                                // Normal loading for smaller lists
+                                chapterAdapter.submitList(chapters.toList())
                                 binding.chapterCountText.text = "${chapters.size} Chapters"
                             }
-                        } else {
-                            // Normal loading for smaller lists
-                            chapterAdapter.submitList(chapters)
-                            binding.chapterCountText.text = "${chapters.size} Chapters"
                         }
 
                         if (autoStartPending && chapters.isNotEmpty()) {
@@ -421,6 +476,55 @@ class NovelDetailActivity : AppCompatActivity() {
                 }
             }
             else -> if (isSelectionMode) false else super.onOptionsItemSelected(item)
+        }
+    }
+
+    override fun onDestroy() {
+        // Aggressive cleanup to prevent memory leaks
+        try {
+            chapterAdapter.submitList(null)
+            binding.chaptersRecyclerView.adapter = null
+            binding.chaptersRecyclerView.layoutManager = null
+            
+            // Force cleanup
+            System.gc()
+        } catch (e: Exception) {
+            android.util.Log.e("NovelDetailActivity", "Error during cleanup", e)
+        }
+        
+        super.onDestroy()
+    }
+    
+    override fun onLowMemory() {
+        super.onLowMemory()
+        // Emergency memory cleanup
+        try {
+            chapterAdapter.submitList(null)
+            System.gc()
+        } catch (e: Exception) {
+            android.util.Log.e("NovelDetailActivity", "Error during low memory cleanup", e)
+        }
+    }
+    
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Proactive memory management based on system pressure
+        when (level) {
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
+            ComponentCallbacks2.TRIM_MEMORY_COMPLETE,
+            ComponentCallbacks2.TRIM_MEMORY_MODERATE -> {
+                // Clear adapter data and force GC under memory pressure
+                try {
+                    val currentList = chapterAdapter.currentList
+                    chapterAdapter.submitList(null) {
+                        // Restore list after GC
+                        System.gc()
+                        chapterAdapter.submitList(currentList)
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("NovelDetailActivity", "Error during memory trim", e)
+                }
+            }
         }
     }
 

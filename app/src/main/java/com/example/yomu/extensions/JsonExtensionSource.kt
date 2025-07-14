@@ -152,14 +152,26 @@ class JsonExtensionSource(
         
         // Check if we need to use WebView for expand button functionality
         val html = if (!selectors.chapterListExpandButton.isNullOrEmpty()) {
-            // Use WebView to handle expand button click
+            // Use WebView to handle expand button click with memory management
             android.util.Log.d("JsonExtensionSource", "Using WebView for expand button functionality")
-            withContext(Dispatchers.Main) {
-                webViewScraper.scrapeWithExpandButton(
-                    url = chapterListUrl,
-                    expandButtonSelector = selectors.chapterListExpandButton,
-                    customHeaders = config.settings.customHeaders
-                )
+            try {
+                withContext(Dispatchers.Main) {
+                    // Force GC before WebView usage to free memory
+                    System.gc()
+                    
+                    webViewScraper.scrapeWithExpandButton(
+                        url = chapterListUrl,
+                        expandButtonSelector = selectors.chapterListExpandButton,
+                        customHeaders = config.settings.customHeaders
+                    ).also {
+                        // Force cleanup after WebView usage
+                        System.gc()
+                    }
+                }
+            } catch (e: OutOfMemoryError) {
+                // Fallback to regular HTTP if WebView fails due to memory
+                android.util.Log.w("JsonExtensionSource", "WebView failed due to memory, falling back to HTTP", e)
+                httpClient.get(chapterListUrl)
             }
         } else {
             // Use regular HTTP client
@@ -183,7 +195,7 @@ class JsonExtensionSource(
                 android.util.Log.d("JsonExtensionSource", "Found ${chapterElements.size} chapters on page")
             }
             
-            chapterElements.forEach { element ->
+            chapterElements.forEachIndexed { index, element ->
                 // Get the chapter title and URL using the specified selectors
                 val titleElement = if (selectors.chapterTitle.isNotEmpty()) {
                     element.selectFirst(selectors.chapterTitle)
@@ -202,7 +214,7 @@ class JsonExtensionSource(
                     val chapterUrl = urlElement.attr("href")
                     
                     if (chapterTitle.isNotEmpty() && chapterUrl.isNotEmpty()) {
-                        // Extract date if selector is provided
+                        // Extract date if selector is provided (simplified for performance)
                         val chapterDate = if (!selectors.chapterDate.isNullOrEmpty()) {
                             element.selectFirst(selectors.chapterDate)?.text() ?: ""
                         } else ""
@@ -218,6 +230,12 @@ class JsonExtensionSource(
                             )
                         )
                     }
+                }
+                
+                // Yield to UI thread periodically for large lists to prevent ANR
+                if (chapterElements.size > 1000 && index % 100 == 0 && index > 0) {
+                    // This is in a suspend function, so we can yield without blocking
+                    kotlinx.coroutines.yield()
                 }
             }
             
@@ -250,30 +268,52 @@ class JsonExtensionSource(
         val finalChapters = if (config.settings.reverseChapterOrder) {
             android.util.Log.d("JsonExtensionSource", "Reversing chapter order and reassigning chapter numbers")
             
-            // Memory-efficient in-place reversal and renumbering
-            val size = chapters.size
-            val result = ArrayList<Chapter>(size)
-            
-            // Process in reverse order directly, avoiding intermediate collections
-            for (i in size - 1 downTo 0) {
-                val originalChapter = chapters[i]
-                val newChapterNumber = size - i
-                result.add(
-                    originalChapter.copy(
-                        chapterNumber = newChapterNumber,
-                        id = generateChapterId(novelId, newChapterNumber)
-                    )
-                )
+            // For very large lists, use memory-efficient processing with periodic yielding
+            if (chapters.size > 1000) {
+                val result = ArrayList<Chapter>(chapters.size)
+                val batchSize = 500 // Process in smaller batches
                 
-                // For very large lists, process in batches and clear memory periodically
-                if (size > 5000 && (size - i) % 1000 == 0) {
-                    System.gc() // Suggest garbage collection every 1000 processed items
+                for (batchStart in 0 until chapters.size step batchSize) {
+                    val batchEnd = minOf(batchStart + batchSize, chapters.size)
+                    
+                    // Process batch in reverse order
+                    for (i in batchEnd - 1 downTo batchStart) {
+                        val originalChapter = chapters[i]
+                        val newChapterNumber = chapters.size - i
+                        result.add(
+                            originalChapter.copy(
+                                chapterNumber = newChapterNumber,
+                                id = generateChapterId(novelId, newChapterNumber)
+                            )
+                        )
+                    }
+                    
+                    // Yield to UI thread every batch to prevent ANR
+                    if (batchStart + batchSize < chapters.size) {
+                        delay(1) // Very brief yield
+                    }
                 }
+                
+                // Clear original list early to free memory
+                chapters.clear()
+                System.gc() // Suggest cleanup
+                result
+            } else {
+                // Regular processing for smaller lists
+                val result = ArrayList<Chapter>(chapters.size)
+                for (i in chapters.size - 1 downTo 0) {
+                    val originalChapter = chapters[i]
+                    val newChapterNumber = chapters.size - i
+                    result.add(
+                        originalChapter.copy(
+                            chapterNumber = newChapterNumber,
+                            id = generateChapterId(novelId, newChapterNumber)
+                        )
+                    )
+                }
+                chapters.clear()
+                result
             }
-            
-            // Clear the original chapters list to free memory
-            chapters.clear()
-            result
         } else {
             chapters
         }
