@@ -245,18 +245,40 @@ class JsonExtensionSource(
         android.util.Log.d("JsonExtensionSource", "Total chapters extracted: ${chapters.size}")
         android.util.Log.d("JsonExtensionSource", "Reverse chapter order setting: ${config.settings.reverseChapterOrder}")
         
+        // Suggest garbage collection if we have many chapters to free up memory
+        if (chapters.size > 1000) {
+            android.util.Log.d("JsonExtensionSource", "Large chapter count detected (${chapters.size}), suggesting GC")
+            System.gc()
+        }
+        
         // Reverse chapter order if configured to do so
         val finalChapters = if (config.settings.reverseChapterOrder) {
             android.util.Log.d("JsonExtensionSource", "Reversing chapter order and reassigning chapter numbers")
-            val reversedChapters = chapters.reversed()
             
-            // Reassign chapter numbers to maintain proper navigation order
-            reversedChapters.mapIndexed { index, chapter ->
-                chapter.copy(
-                    chapterNumber = index + 1,
-                    id = generateChapterId(novelId, index + 1)
+            // Memory-efficient in-place reversal and renumbering
+            val size = chapters.size
+            val result = ArrayList<Chapter>(size)
+            
+            // Process in reverse order directly, avoiding intermediate collections
+            for (i in size - 1 downTo 0) {
+                val originalChapter = chapters[i]
+                val newChapterNumber = size - i
+                result.add(
+                    originalChapter.copy(
+                        chapterNumber = newChapterNumber,
+                        id = generateChapterId(novelId, newChapterNumber)
+                    )
                 )
+                
+                // For very large lists, process in batches and clear memory periodically
+                if (size > 5000 && (size - i) % 1000 == 0) {
+                    System.gc() // Suggest garbage collection every 1000 processed items
+                }
             }
+            
+            // Clear the original chapters list to free memory
+            chapters.clear()
+            result
         } else {
             chapters
         }

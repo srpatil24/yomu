@@ -20,6 +20,11 @@ class ChapterListAdapter(
     private val selectedIds = mutableSetOf<String>()
     var selectionMode: Boolean = false
         private set
+    
+    // Reuse DateFormat instance to prevent memory issues with large chapter lists
+    private val dateFormat by lazy { 
+        java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.getDefault())
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChapterViewHolder {
         val binding = ItemChapterBinding.inflate(
@@ -65,10 +70,9 @@ class ChapterListAdapter(
             binding.apply {
                 chapterTitle.text = chapter.title
                 
-                // Show date if available
+                // Show date if available - using shared DateFormat to prevent memory issues
                 if (chapter.dateUploaded > 0L) {
-                    val dateFormat = java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.getDefault())
-                    chapterDate.text = dateFormat.format(java.util.Date(chapter.dateUploaded))
+                    chapterDate.text = this@ChapterListAdapter.dateFormat.format(java.util.Date(chapter.dateUploaded))
                     chapterDate.visibility = android.view.View.VISIBLE
                 } else {
                     chapterDate.visibility = android.view.View.GONE

@@ -98,7 +98,20 @@ class NovelDetailActivity : AppCompatActivity() {
             downloadsEnabled = viewModel.isBookmarked.value
         )
         binding.chaptersRecyclerView.adapter = chapterAdapter
-        binding.chaptersRecyclerView.layoutManager = LinearLayoutManager(this)
+        
+        // Memory optimizations for large chapter lists
+        val layoutManager = LinearLayoutManager(this)
+        binding.chaptersRecyclerView.layoutManager = layoutManager
+        
+        // Set cache sizes to prevent memory issues with large lists
+        binding.chaptersRecyclerView.setItemViewCacheSize(20) // Reduce from default 30
+        binding.chaptersRecyclerView.recycledViewPool.setMaxRecycledViews(0, 40) // Limit recycled views
+        
+        // Disable nested scrolling for better memory performance
+        binding.chaptersRecyclerView.isNestedScrollingEnabled = false
+        
+        // Set drawing cache enabled false to save memory
+        binding.chaptersRecyclerView.setDrawingCacheEnabled(false)
     }
 
     private fun setupClickListeners() {
