@@ -6,7 +6,7 @@ import com.example.yomu.data.dao.TrackedRepoDao
 import com.example.yomu.data.dao.RepoExtensionDao
 import com.example.yomu.data.entities.TrackedRepo
 import com.example.yomu.data.entities.RepoExtensionCrossRef
-import com.example.yomu.util.GitHubRepoImporter
+import com.example.yomu.util.UniversalRepoImporter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +18,7 @@ import javax.inject.Inject
 class RepositoriesViewModel @Inject constructor(
     private val repoDao: TrackedRepoDao,
     private val repoExtDao: RepoExtensionDao,
-    private val importer: GitHubRepoImporter
+    private val importer: UniversalRepoImporter
 ) : ViewModel() {
 
     val repos: StateFlow<List<TrackedRepo>> = repoDao.getAll()

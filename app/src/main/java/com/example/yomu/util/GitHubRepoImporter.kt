@@ -13,16 +13,15 @@ class GitHubRepoImporter @Inject constructor(
     private val client: OkHttpClient,
     private val extensionManager: com.example.yomu.extensions.ExtensionManager,
     private val repoExtensionDao: com.example.yomu.data.dao.RepoExtensionDao
-) {
-    data class ImportResult(val imported: Int, val conflicts: List<String>, val errors: List<String>)
+) : RepoImporter {
 
-    suspend fun importRepo(repoUrl: String, overwriteIfExists: Boolean = false): ImportResult = withContext(Dispatchers.IO) {
-        val (owner, repo) = parseRepo(repoUrl) ?: return@withContext ImportResult(0, emptyList(), listOf("Invalid repo URL"))
+    override suspend fun importRepo(repoUrl: String, overwriteIfExists: Boolean): RepoImporter.ImportResult = withContext(Dispatchers.IO) {
+        val (owner, repo) = parseRepo(repoUrl) ?: return@withContext RepoImporter.ImportResult(0, emptyList(), listOf("Invalid repo URL"))
         val apiUrl = "https://api.github.com/repos/$owner/$repo/contents"
         val request = Request.Builder().url(apiUrl).build()
         val response = client.newCall(request).execute()
-        if (!response.isSuccessful) return@withContext ImportResult(0, emptyList(), listOf("GitHub API error ${response.code}"))
-        val body = response.body?.string() ?: return@withContext ImportResult(0, emptyList(), listOf("Empty body"))
+        if (!response.isSuccessful) return@withContext RepoImporter.ImportResult(0, emptyList(), listOf("GitHub API error ${response.code}"))
+        val body = response.body?.string() ?: return@withContext RepoImporter.ImportResult(0, emptyList(), listOf("Empty body"))
         val arr = JSONArray(body)
         var imported = 0
         val conflicts = mutableListOf<String>()
@@ -60,7 +59,11 @@ class GitHubRepoImporter @Inject constructor(
                 errors.add(e.message ?: "error")
             }
         }
-        return@withContext ImportResult(imported, conflicts, errors)
+        return@withContext RepoImporter.ImportResult(imported, conflicts, errors)
+    }
+
+    override fun supportsUrl(url: String): Boolean {
+        return url.contains("github.com")
     }
 
     private fun parseRepo(url: String): Pair<String, String>? {

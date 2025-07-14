@@ -93,7 +93,7 @@ class ExtensionManager(
                 extensionFile.writeText(jsonContent)
                 
                 // Create extension source
-                val source = JsonExtensionSource(config, httpClient)
+                val source = JsonExtensionSource(config, httpClient, context)
                 
                 // Update in-memory sources
                 val currentSources = _extensionSources.value.toMutableMap()
@@ -206,7 +206,7 @@ class ExtensionManager(
                 try {
                     val jsonContent = file.readText()
                     val config = gson.fromJson(jsonContent, ExtensionConfig::class.java)
-                    val source = JsonExtensionSource(config, httpClient)
+                    val source = JsonExtensionSource(config, httpClient, context)
                     sources[config.id] = source
                 } catch (e: Exception) {
                     e.printStackTrace()

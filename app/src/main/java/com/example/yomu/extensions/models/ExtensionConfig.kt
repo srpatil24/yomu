@@ -39,13 +39,13 @@ data class SearchSelectors(
     @SerializedName("novel_title")
     val novelTitle: String,
     @SerializedName("novel_author")
-    val novelAuthor: String = "",
+    val novelAuthor: String? = "",
     @SerializedName("novel_cover")
-    val novelCover: String = "",
+    val novelCover: String? = "",
     @SerializedName("novel_url")
     val novelUrl: String,
     @SerializedName("next_page")
-    val nextPage: String = ""
+    val nextPage: String? = ""
 )
 
 /**
@@ -53,11 +53,11 @@ data class SearchSelectors(
  */
 data class NovelSelectors(
     val title: String,
-    val author: String = "",
-    val description: String = "",
-    val cover: String = "",
-    val status: String = "",
-    val genres: String = "",
+    val author: String? = "",
+    val description: String? = "",
+    val cover: String? = "",
+    val status: String? = "",
+    val genres: String? = "",
     @SerializedName("chapter_list")
     val chapterList: String,
     @SerializedName("chapter_title")
@@ -65,9 +65,11 @@ data class NovelSelectors(
     @SerializedName("chapter_url")
     val chapterUrl: String,
     @SerializedName("chapter_date")
-    val chapterDate: String = "",
+    val chapterDate: String? = "",
     @SerializedName("chapter_list_next_page")
-    val chapterListNextPage: String = ""
+    val chapterListNextPage: String? = "",
+    @SerializedName("chapter_list_expand_button")
+    val chapterListExpandButton: String? = ""
 )
 
 /**
@@ -75,11 +77,11 @@ data class NovelSelectors(
  */
 data class ChapterSelectors(
     val content: String,
-    val title: String = "",
+    val title: String? = "",
     @SerializedName("next_chapter")
-    val nextChapter: String = "",
+    val nextChapter: String? = "",
     @SerializedName("prev_chapter")
-    val prevChapter: String = ""
+    val prevChapter: String? = ""
 )
 
 /**
@@ -87,12 +89,12 @@ data class ChapterSelectors(
  */
 data class UrlConfig(
     val search: String,
-    val popular: String = "",
-    val latest: String = "",
+    val popular: String? = "",
+    val latest: String? = "",
     @SerializedName("novel_detail")
-    val novelDetail: String = "",
+    val novelDetail: String? = "",
     @SerializedName("chapter_list")
-    val chapterList: String = ""
+    val chapterList: String? = ""
 )
 
 /**
@@ -110,5 +112,9 @@ data class ExtensionSettings(
     @SerializedName("requires_login")
     val requiresLogin: Boolean = false,
     @SerializedName("search_delay")
-    val searchDelay: Long = 1000L
+    val searchDelay: Long = 1000L,
+    @SerializedName("reverse_chapter_order")
+    val reverseChapterOrder: Boolean = false,
+    @SerializedName("separate_chapter_list_page")
+    val separateChapterListPage: Boolean = false
 ) 

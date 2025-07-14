@@ -64,6 +64,16 @@ class ChapterListAdapter(
         fun bind(chapter: Chapter) {
             binding.apply {
                 chapterTitle.text = chapter.title
+                
+                // Show date if available
+                if (chapter.dateUploaded > 0L) {
+                    val dateFormat = java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.getDefault())
+                    chapterDate.text = dateFormat.format(java.util.Date(chapter.dateUploaded))
+                    chapterDate.visibility = android.view.View.VISIBLE
+                } else {
+                    chapterDate.visibility = android.view.View.GONE
+                }
+                
                 chapterDownloadIcon.visibility = if (selectionMode) android.view.View.GONE else android.view.View.VISIBLE
                 val iconRes = when {
                     chapter.isDownloaded -> R.drawable.ic_downloaded_24
@@ -81,6 +91,7 @@ class ChapterListAdapter(
                 // Dim read chapters (text + icon) for clarity
                 val alpha = if (chapter.isRead) 0.4f else 1f
                 chapterTitle.alpha = alpha
+                chapterDate.alpha = alpha
                 chapterDownloadIcon.alpha = alpha
                 root.alpha = 1f
             }
