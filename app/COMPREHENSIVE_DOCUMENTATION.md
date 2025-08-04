@@ -3,11 +3,25 @@
 ## Recent Improvements
 
 ### JSON Extension System Enhancements
-1. **Reverse Chapter Order Support**: Added `reverse_chapter_order` setting for sources that list newest chapters first
-2. **Separate Chapter List Pages**: Added `separate_chapter_list_page` setting for sources with dedicated chapter listing pages (like NovelFire.net)
-3. **Chapter Date Display**: Enhanced UI to show publication dates beneath chapter titles when available
-4. **Improved Chapter Navigation**: Better visual hierarchy with chapter names on left, download buttons on right, and dates below
-5. **Expand Button Support**: Added `chapter_list_expand_button` selector for sources that require clicking "Show More" to reveal all chapters (like NovelBuddy)
+1. **Separate Selectors for Different Page Types**: Added optional `popular` and `latest` selectors that allow different CSS selectors for search, popular, and latest novel pages since these often have different HTML structures
+2. **Optional Popular/Latest Novels**: Made popular and latest novel functionality completely optional - extensions can now be search-only if the source doesn't support popular/latest browsing
+3. **Enhanced Chapter List Pagination**: Improved pagination support for separate chapter list pages with better URL construction and parameter handling
+4. **Flexible URL Templates**: Enhanced support for `{id}`, `{novel_url}`, and `{page}` parameters in chapter list URLs
+5. **Reverse Chapter Order Support**: Added `reverse_chapter_order` setting for sources that list newest chapters first
+6. **Separate Chapter List Pages**: Added `separate_chapter_list_page` setting for sources with dedicated chapter listing pages
+7. **Chapter Date Display**: Enhanced UI to show publication dates beneath chapter titles when available
+8. **Improved Chapter Navigation**: Better visual hierarchy with chapter names on left, download buttons on right, and dates below
+9. **Expand Button Support**: Added `chapter_list_expand_button` selector for sources that require clicking "Show More" to reveal all chapters
+10. **Memory Optimization**: Implemented comprehensive memory management to prevent OutOfMemoryError crashes with large chapter lists (2000+ chapters)
+11. **AJAX Search Support**: Added comprehensive support for sources where search functionality uses JavaScript/AJAX instead of URL navigation, with configurable selectors, timing, and interaction patterns
+
+### Key Benefits of New Format:
+- **More Flexible**: Different page types can have completely different HTML structures
+- **Better Customization**: Optional components allow extensions to be tailored to specific site capabilities
+- **Improved Pagination**: Better support for complex pagination scenarios
+- **AJAX Compatibility**: Full support for modern JavaScript-based search interfaces
+- **Enhanced Performance**: Memory optimizations for large datasets
+- **Easier Maintenance**: Clear separation of concerns between different page types
 
 ### Repository System Improvements
 1. **GitLab Support**: Added support for GitLab repositories alongside GitHub
@@ -185,6 +199,22 @@ Yomu uses JSON configuration files to define novel sources. These configurations
       "novel_url": "h3.title a",
       "next_page": ".pagination .next"
     },
+    "popular": {
+      "novel_list": "div.popular-novels .novel-card",
+      "novel_title": "h2.card-title a",
+      "novel_author": ".card-author",
+      "novel_cover": "img.card-cover",
+      "novel_url": "h2.card-title a",
+      "next_page": ".pagination .next"
+    },
+    "latest": {
+      "novel_list": "div.latest-novels .novel-row",
+      "novel_title": "h4.row-title a",
+      "novel_author": ".row-author",
+      "novel_cover": "img.row-cover",
+      "novel_url": "h4.row-title a",
+      "next_page": ".pagination .next"
+    },
     "novel": {
       "title": "h1.novel-title",
       "author": ".novel-author",
@@ -220,12 +250,29 @@ Yomu uses JSON configuration files to define novel sources. These configurations
     "max_concurrent_requests": 1,
     "use_cloudflare_bypass": false,
     "custom_headers": {
-      "User-Agent": "Mozilla/5.0 (compatible; YomuApp/1.0)"
+      "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36"
     },
     "requires_login": false,
     "search_delay": 1000,
     "reverse_chapter_order": false,
-    "separate_chapter_list_page": false
+    "separate_chapter_list_page": false,
+    "ajax_search": {
+      "search_page_url": "https://example-novels.com/search",
+      "search_input_selector": "#search-input",
+      "search_button_selector": "#search-button",
+      "wait_for_results_selector": ".search-results .novel-item",
+      "results_container_selector": ".search-results",
+      "no_results_selector": ".no-results",
+      "loading_selector": ".loading",
+      "max_wait_time": 10000,
+      "additional_wait_time": 2000,
+      "pre_search_script": "console.log('Starting search...');",
+      "post_search_script": "console.log('Search triggered');",
+      "search_trigger_events": ["click"],
+      "clear_input_before_search": true,
+      "simulate_typing": false,
+      "typing_delay": 100
+    }
   }
 }
 ```
@@ -253,6 +300,22 @@ Yomu uses JSON configuration files to define novel sources. These configurations
 - **`novel_url`**: Link to novel detail page
 - **`next_page`**: Next page button for pagination (optional)
 
+##### Popular Selectors (`selectors.popular`) - **OPTIONAL**
+- **`novel_list`**: Container for popular novel items
+- **`novel_title`**: Novel title selector within each popular result
+- **`novel_author`**: Author name selector (optional)
+- **`novel_cover`**: Cover image selector (optional)
+- **`novel_url`**: Link to novel detail page
+- **`next_page`**: Next page button for pagination (optional)
+
+##### Latest Selectors (`selectors.latest`) - **OPTIONAL**
+- **`novel_list`**: Container for latest novel items
+- **`novel_title`**: Novel title selector within each latest result
+- **`novel_author`**: Author name selector (optional)
+- **`novel_cover`**: Cover image selector (optional)
+- **`novel_url`**: Link to novel detail page
+- **`next_page`**: Next page button for pagination (optional)
+
 ##### Novel Detail Selectors (`selectors.novel`)
 - **`title`**: Main novel title on detail page
 - **`author`**: Author name on detail page (optional)
@@ -264,7 +327,7 @@ Yomu uses JSON configuration files to define novel sources. These configurations
 - **`chapter_title`**: Chapter title within each list item
 - **`chapter_url`**: Link to individual chapter
 - **`chapter_date`**: Chapter publication date (optional)
-- **`chapter_list_next_page`**: Next page for chapter list (optional)
+- **`chapter_list_next_page`**: Next page for chapter list pagination (optional)
 - **`chapter_list_expand_button`**: Selector for "Show More" or "Read More" button to expand chapter list (optional)
 
 ##### Chapter Content Selectors (`selectors.chapter`)
@@ -277,10 +340,13 @@ Yomu uses JSON configuration files to define novel sources. These configurations
 **Purpose**: URL templates for different operations
 
 - **`search`**: Search URL template (`{query}` = search term, `{page}` = page number)
-- **`popular`**: Popular novels URL template (optional)
-- **`latest`**: Latest novels URL template (optional)
+- **`popular`**: Popular novels URL template (optional - only include if site has popular novels)
+- **`latest`**: Latest novels URL template (optional - only include if site has latest novels)
 - **`novel_detail`**: Novel detail page template (optional)
-- **`chapter_list`**: Chapter list URL template (optional)
+- **`chapter_list`**: Chapter list URL template for separate chapter list pages (optional)
+  - Use `{id}` for novel ID extracted from URL
+  - Use `{novel_url}` for full novel URL
+  - Use `{page}` for pagination support
 
 #### Settings Object
 **Purpose**: Extension-specific configuration
@@ -293,6 +359,26 @@ Yomu uses JSON configuration files to define novel sources. These configurations
 - **`search_delay`**: Additional delay for search requests (default: 1000)
 - **`reverse_chapter_order`**: Reverse the order of chapters if source lists them backwards (default: false)
 - **`separate_chapter_list_page`**: Use a separate page for chapter list instead of novel detail page (default: false)
+- **`ajax_search`**: Configuration for AJAX-based search functionality (optional)
+
+#### AJAX Search Configuration (`ajax_search`)
+**Purpose**: For sources where search is performed via JavaScript on the current page instead of navigating to a new URL
+
+- **`search_page_url`**: The base URL of the search page
+- **`search_input_selector`**: CSS selector for the search input field
+- **`search_button_selector`**: CSS selector for the search button
+- **`wait_for_results_selector`**: CSS selector to wait for before extracting results
+- **`results_container_selector`**: Container to check for results (optional)
+- **`no_results_selector`**: Selector indicating no results found (optional)
+- **`loading_selector`**: Selector for loading indicator (optional)
+- **`max_wait_time`**: Maximum time to wait for results in milliseconds (default: 10000)
+- **`additional_wait_time`**: Additional time to wait after results appear in milliseconds (default: 2000)
+- **`pre_search_script`**: JavaScript to execute before search (optional)
+- **`post_search_script`**: JavaScript to execute after search (optional)
+- **`search_trigger_events`**: Events to trigger on search button (default: ["click"])
+- **`clear_input_before_search`**: Whether to clear input field before typing (default: true)
+- **`simulate_typing`**: Whether to simulate typing instead of setting value directly (default: false)
+- **`typing_delay`**: Delay between keystrokes when simulating typing in milliseconds (default: 100)
 
 ### Example Minimal Configuration
 
@@ -327,23 +413,77 @@ Yomu uses JSON configuration files to define novel sources. These configurations
 
 ### Advanced Configuration Examples
 
-#### Reverse Chapter Order (for sources that list newest first)
+#### Different Selectors for Different Page Types
 ```json
 {
-  "settings": {
-    "reverse_chapter_order": true
+  "selectors": {
+    "search": {
+      "novel_list": ".search-results .novel-item",
+      "novel_title": ".search-title a",
+      "novel_author": ".search-author",
+      "novel_cover": ".search-cover img",
+      "novel_url": ".search-title a"
+    },
+    "popular": {
+      "novel_list": ".popular-grid .novel-card",
+      "novel_title": ".card-title a",
+      "novel_author": ".card-author",
+      "novel_cover": ".card-image img",
+      "novel_url": ".card-title a"
+    },
+    "latest": {
+      "novel_list": ".latest-list .novel-row",
+      "novel_title": ".row-title a",
+      "novel_author": ".row-author",
+      "novel_cover": ".row-thumbnail img",
+      "novel_url": ".row-title a"
+    }
   }
 }
 ```
 
-#### Separate Chapter List Page (like NovelFire.net)
+#### Optional Popular Novels (Search-Only Extension)
+```json
+{
+  "selectors": {
+    "search": {
+      "novel_list": ".search-results .item",
+      "novel_title": ".title",
+      "novel_url": ".title a"
+    }
+  },
+  "urls": {
+    "search": "/search?q={query}&page={page}"
+  }
+}
+```
+
+#### Separate Chapter List with Pagination
 ```json
 {
   "urls": {
     "chapter_list": "/book/{id}/chapters?page={page}"
   },
+  "selectors": {
+    "novel": {
+      "chapter_list": ".chapter-list .chapter-item",
+      "chapter_title": ".chapter-name a",
+      "chapter_url": ".chapter-name a",
+      "chapter_date": ".chapter-date",
+      "chapter_list_next_page": ".pagination .next-page"
+    }
+  },
   "settings": {
     "separate_chapter_list_page": true
+  }
+}
+```
+
+#### Reverse Chapter Order (for sources that list newest first)
+```json
+{
+  "settings": {
+    "reverse_chapter_order": true
   }
 }
 ```
@@ -370,14 +510,157 @@ Yomu uses JSON configuration files to define novel sources. These configurations
 }
 ```
 
-### Complete NovelBuddy Example
+#### AJAX Search Configuration
+For sources where search is performed via JavaScript on the current page instead of navigating to a new URL:
+
+```json
+{
+  "settings": {
+    "ajax_search": {
+      "search_page_url": "https://example-novels.com/search",
+      "search_input_selector": "#search-input",
+      "search_button_selector": "#search-button",
+      "wait_for_results_selector": ".search-results .novel-item",
+      "results_container_selector": ".search-results",
+      "max_wait_time": 10000,
+      "additional_wait_time": 2000
+    }
+  }
+}
+```
+
+#### Advanced AJAX Search with Custom Scripts
+For complex search interactions that require custom JavaScript:
+
+```json
+{
+  "settings": {
+    "ajax_search": {
+      "search_page_url": "https://complex-novels.com/search",
+      "search_input_selector": "input[name='query']",
+      "search_button_selector": "button[type='submit']",
+      "wait_for_results_selector": ".results-container .book-item",
+      "no_results_selector": ".no-results-message",
+      "loading_selector": ".loading-spinner",
+      "max_wait_time": 15000,
+      "additional_wait_time": 3000,
+      "pre_search_script": "document.querySelector('.search-filter-dropdown').value = 'title';",
+      "post_search_script": "console.log('Search request sent');",
+      "search_trigger_events": ["click", "submit"],
+      "clear_input_before_search": true,
+      "simulate_typing": true,
+      "typing_delay": 150
+    }
+  }
+}
+```
+
+#### AJAX Search with Typing Simulation
+For sources that require realistic typing behavior:
+
+```json
+{
+  "settings": {
+    "ajax_search": {
+      "search_page_url": "https://realistic-novels.com/search",
+      "search_input_selector": "#searchBox",
+      "search_button_selector": ".search-btn",
+      "wait_for_results_selector": ".search-results .novel-card",
+      "simulate_typing": true,
+      "typing_delay": 100,
+      "max_wait_time": 12000
+    }
+  }
+}
+```
+
+### Enhanced NovelFire Example (Updated Format)
+```json
+{
+  "id": "novelfire",
+  "name": "NovelFire",
+  "base_url": "https://novelfire.net",
+  "lang": "en",
+  "version": "2.0",
+  "author": "Yomu Team",
+  "description": "Popular web novel reading platform with separate chapter lists and different page layouts",
+  
+  "selectors": {
+    "search": {
+      "novel_list": ".novel-item",
+      "novel_title": ".novel-title",
+      "novel_author": ".novel-author",
+      "novel_cover": ".novel-cover img",
+      "novel_url": ".novel-item a",
+      "next_page": "li.page-item:nth-child(14) > a:nth-child(1)"
+    },
+    "popular": {
+      "novel_list": ".ranking-item",
+      "novel_title": ".ranking-title",
+      "novel_author": ".ranking-author",
+      "novel_cover": ".ranking-cover img",
+      "novel_url": ".ranking-item a",
+      "next_page": ".pagination .next"
+    },
+    "latest": {
+      "novel_list": ".latest-item",
+      "novel_title": ".latest-title",
+      "novel_author": ".latest-author",
+      "novel_cover": ".latest-cover img",
+      "novel_url": ".latest-item a",
+      "next_page": ".pagination .next"
+    },
+    "novel": {
+      "title": "h1, .book-title",
+      "author": ".book-author",
+      "description": ".book-description, .summary",
+      "cover": ".book-cover img",
+      "status": ".book-status",
+      "genres": ".book-genres .genre, .genres a",
+      "chapter_list": ".chapter-list .chapter-item",
+      "chapter_title": "a",
+      "chapter_url": "a",
+      "chapter_date": ".chapter-date",
+      "chapter_list_next_page": ".pagination .next"
+    },
+    "chapter": {
+      "content": "#content p",
+      "title": "#content h3",
+      "next_chapter": ".next-chapter a",
+      "prev_chapter": ".prev-chapter a"
+    }
+  },
+  
+  "urls": {
+    "search": "/search?keyword={query}&page={page}",
+    "popular": "/ranking?page={page}",
+    "latest": "/latest?page={page}",
+    "novel_detail": "{novel_url}",
+    "chapter_list": "{novel_url}/chapters?page={page}"
+  },
+  
+  "settings": {
+    "delay_between_requests": 3000,
+    "max_concurrent_requests": 1,
+    "use_cloudflare_bypass": false,
+    "custom_headers": {
+      "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36"
+    },
+    "requires_login": false,
+    "reverse_chapter_order": true,
+    "separate_chapter_list_page": true,
+    "search_delay": 1500
+  }
+}
+```
+### NovelBuddy Example (Updated Format)
 ```json
 {
   "id": "novelbuddy",
   "name": "NovelBuddy",
   "base_url": "https://novelbuddy.io",
   "lang": "en",
-  "version": "1.0",
+  "version": "2.0",
   "author": "Yomu Team",
   "description": "Modern web novel reading platform with expand button support",
   
@@ -388,6 +671,13 @@ Yomu uses JSON configuration files to define novel sources. These configurations
       "novel_author": ".novel-author",
       "novel_cover": "a img",
       "novel_url": "h3 a"
+    },
+    "popular": {
+      "novel_list": ".top-book-item",
+      "novel_title": ".top-title a",
+      "novel_author": ".top-author",
+      "novel_cover": ".top-cover img",
+      "novel_url": ".top-title a"
     },
     "novel": {
       "title": "div.name.box h1",
@@ -423,6 +713,109 @@ Yomu uses JSON configuration files to define novel sources. These configurations
   }
 }
 ```
+
+### AJAX Search Example
+For sources with JavaScript-based search functionality:
+
+```json
+{
+  "id": "ajax_novels",
+  "name": "AJAX Novels",
+  "base_url": "https://ajax-novels.com",
+  "lang": "en",
+  "version": "1.0",
+  "author": "Yomu Team",
+  "description": "Modern novel site with AJAX search functionality",
+  
+  "selectors": {
+    "search": {
+      "novel_list": ".search-results .novel-item",
+      "novel_title": ".novel-title a",
+      "novel_author": ".novel-author",
+      "novel_cover": ".novel-cover img",
+      "novel_url": ".novel-title a"
+    },
+    "popular": {
+      "novel_list": ".popular-novels .novel-card",
+      "novel_title": ".card-title a",
+      "novel_author": ".card-author",
+      "novel_cover": ".card-cover img",
+      "novel_url": ".card-title a"
+    },
+    "novel": {
+      "title": "h1.novel-title",
+      "author": ".novel-author",
+      "description": ".novel-description",
+      "cover": ".novel-cover img",
+      "status": ".novel-status",
+      "genres": ".novel-genres .genre",
+      "chapter_list": ".chapter-list .chapter-item",
+      "chapter_title": ".chapter-title",
+      "chapter_url": ".chapter-title a",
+      "chapter_date": ".chapter-date"
+    },
+    "chapter": {
+      "content": ".chapter-content",
+      "title": ".chapter-title"
+    }
+  },
+  
+  "urls": {
+    "search": "/search", // Not used for AJAX search but required for URL construction
+    "popular": "/popular?page={page}",
+    "novel_detail": "/novel/{id}"
+  },
+  
+  "settings": {
+    "delay_between_requests": 2000,
+    "max_concurrent_requests": 1,
+    "custom_headers": {
+      "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36"
+    },
+    "search_delay": 1000,
+    "ajax_search": {
+      "search_page_url": "https://ajax-novels.com/search",
+      "search_input_selector": "#search-input",
+      "search_button_selector": "#search-btn",
+      "wait_for_results_selector": ".search-results .novel-item",
+      "results_container_selector": ".search-results",
+      "no_results_selector": ".no-results-message",
+      "loading_selector": ".loading-spinner",
+      "max_wait_time": 12000,
+      "additional_wait_time": 2000,
+      "pre_search_script": "document.querySelector('.search-type-dropdown').value = 'title';",
+      "post_search_script": "console.log('AJAX search initiated');",
+      "search_trigger_events": ["click"],
+      "clear_input_before_search": true,
+      "simulate_typing": false,
+      "typing_delay": 100
+    }
+  }
+}
+```
+
+### When to Use AJAX Search
+
+**Use AJAX search configuration when:**
+1. The search functionality doesn't navigate to a new URL when you enter a query
+2. Search results appear on the same page after clicking a search button
+3. The page uses JavaScript/AJAX to fetch and display results dynamically
+4. You can see a loading indicator or spinner when searching
+5. The browser's address bar doesn't change when you perform a search
+6. Network tab shows XHR/fetch requests instead of page navigation
+
+**How to configure AJAX search:**
+1. **Find the search page**: Navigate to the site's search page and note the URL
+2. **Inspect the search form**: Right-click on the search input and "Inspect Element" to find the CSS selector
+3. **Find the search button**: Right-click on the search button and note its CSS selector
+4. **Identify result selectors**: Look for the container where results appear and individual result items
+5. **Check for loading indicators**: Look for spinners or loading text that appears during search
+6. **Test the configuration**: Use the browser's developer console to test your selectors
+
+**Common AJAX search patterns:**
+- **React/Vue.js sites**: Often use `#search-input` and `.search-button` patterns
+- **jQuery sites**: May use `.search-form input` and `.search-form button` patterns
+- **Custom implementations**: Vary widely but usually have consistent class names
 
 ### Installation Process
 1. Create JSON file with proper configuration

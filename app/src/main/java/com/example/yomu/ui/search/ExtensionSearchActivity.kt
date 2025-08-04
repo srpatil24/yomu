@@ -43,6 +43,11 @@ class ExtensionSearchActivity : AppCompatActivity() {
         binding = ActivityExtensionSearchBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Debug logging
+        val extensionId = intent.getStringExtra(EXTRA_EXTENSION_ID)
+        android.util.Log.d("ExtensionSearchActivity", "Extension ID from intent: $extensionId")
+        android.util.Log.d("ExtensionSearchActivity", "Intent extras: ${intent.extras}")
+
         setupToolbars()
         setupRecyclerView()
         setupSwipeRefresh()

@@ -28,6 +28,14 @@ class ExtensionSearchViewModel @Inject constructor(
             ?: throw IllegalArgumentException("Missing extension_id")
         source = extensionManager.getExtensionSource(extensionId)
             ?: throw IllegalStateException("Extension not found: $extensionId")
+        
+        // Debug logging
+        android.util.Log.d("ExtensionSearchViewModel", "Extension ID: $extensionId")
+        android.util.Log.d("ExtensionSearchViewModel", "Source found: ${source.javaClass.simpleName}")
+        if (source is com.example.yomu.extensions.JsonExtensionSource) {
+            android.util.Log.d("ExtensionSearchViewModel", "Popular URL: ${source.extensionConfig.urls.popular}")
+            android.util.Log.d("ExtensionSearchViewModel", "Popular selectors: ${source.extensionConfig.selectors.popular}")
+        }
     }
 
     private val _novels = MutableStateFlow<List<Novel>>(emptyList())

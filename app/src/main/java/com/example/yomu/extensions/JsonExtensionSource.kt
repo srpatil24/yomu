@@ -29,17 +29,48 @@ class JsonExtensionSource(
     
     override val id: String = config.id
     override val name: String = config.name
-    override val baseUrl: String = config.baseUrl
     override val lang: String = config.lang
+    override val baseUrl: String = config.baseUrl
+    
+    // Make config accessible for debugging
+    val extensionConfig: ExtensionConfig = config
+    
     override val version: String = config.version
     
     override suspend fun searchNovels(query: String, page: Int): List<Novel> {
-        val searchUrl = config.urls.search
-            .replace("{query}", query)
-            .replace("{page}", page.toString())
+        // Check if AJAX search is configured
+        val ajaxConfig = config.settings.ajaxSearch
         
-        val fullUrl = resolveUrl(searchUrl)
-        val html = httpClient.get(fullUrl)
+        val html = if (ajaxConfig != null) {
+            // Use AJAX search with WebView
+            android.util.Log.d("JsonExtensionSource", "Using AJAX search for query: $query")
+            
+            val webViewScraper = WebViewScraper(context)
+            val ajaxHtml = webViewScraper.performAjaxSearch(
+                searchQuery = query,
+                ajaxConfig = ajaxConfig,
+                customHeaders = config.settings.customHeaders
+            )
+            
+            // Check for errors
+            if (ajaxHtml.startsWith("ERROR:")) {
+                android.util.Log.e("JsonExtensionSource", "AJAX search error: $ajaxHtml")
+                return emptyList()
+            }
+            
+            ajaxHtml
+        } else {
+            // Use traditional URL-based search
+            android.util.Log.d("JsonExtensionSource", "Using traditional URL search for query: $query")
+            
+            val searchUrl = config.urls.search
+                .replace("{query}", query)
+                .replace("{page}", page.toString())
+            
+            val fullUrl = resolveUrl(searchUrl)
+            httpClient.get(fullUrl)
+        }
+        
         val document = Jsoup.parse(html)
         
         return parseNovelList(document, config.selectors.search.novelList) { element ->
@@ -80,18 +111,33 @@ class JsonExtensionSource(
             else -> document.selectFirst("meta[property='og:title']")?.attr("content") ?: ""
         }.trim()
         
-        // Try multiple ways to get the author
+        // Try multiple ways to get the author - handle multiple author elements
         val author = when {
             !selectors.author.isNullOrEmpty() -> {
-                document.selectFirst(selectors.author)?.text()
-                    ?: document.selectFirst("h4.font-white a")?.text()
-                    ?: ""
+                val authorElements = document.select(selectors.author)
+                if (authorElements.size > 1) {
+                    // Multiple authors - join with ", "
+                    authorElements.joinToString(", ") { it.text().trim() }
+                } else {
+                    // Single author or fallback
+                    authorElements.firstOrNull()?.text()
+                        ?: document.selectFirst("h4.font-white a")?.text()
+                        ?: ""
+                }
             }
             else -> document.selectFirst("h4.font-white a")?.text() ?: ""
         }.trim()
         
+        // Handle description - support multiple elements like <p> tags
         val description = if (!selectors.description.isNullOrEmpty()) {
-            document.selectFirst(selectors.description)?.text() ?: ""
+            val descriptionElements = document.select(selectors.description)
+            if (descriptionElements.size > 1) {
+                // Multiple description elements - join with newlines
+                descriptionElements.joinToString("\n") { it.text().trim() }.trim()
+            } else {
+                // Single description element
+                descriptionElements.firstOrNull()?.text() ?: ""
+            }
         } else ""
         
         // Try multiple ways to get the cover URL
@@ -135,8 +181,11 @@ class JsonExtensionSource(
         
         // Determine the URL to get chapters from
         val chapterListUrl = if (config.settings.separateChapterListPage && !config.urls.chapterList.isNullOrEmpty()) {
-            // Use separate chapter list page
-            val url = config.urls.chapterList.replace("{id}", extractIdFromUrl(novelUrl))
+            // Use separate chapter list page with proper parameter replacement
+            val url = config.urls.chapterList
+                .replace("{id}", extractIdFromUrl(novelUrl))
+                .replace("{novel_url}", novelUrl)
+                .replace("{page}", "1") // Start with page 1 for separate chapter lists
             android.util.Log.d("JsonExtensionSource", "Using separate chapter list page: $url")
             url
         } else {
@@ -162,6 +211,7 @@ class JsonExtensionSource(
                     webViewScraper.scrapeWithExpandButton(
                         url = chapterListUrl,
                         expandButtonSelector = selectors.chapterListExpandButton,
+                        chapterListSelector = selectors.chapterList, // Pass the actual selector
                         customHeaders = config.settings.customHeaders
                     ).also {
                         // Force cleanup after WebView usage
@@ -189,36 +239,71 @@ class JsonExtensionSource(
             val pageHtml = if (currentUrl == chapterListUrl) html else httpClient.get(currentUrl)
             val pageDoc = if (currentUrl == chapterListUrl) document else Jsoup.parse(pageHtml)
             
-            // Extract chapters from the page
+            // Extract chapters from the page - handle both container and individual item selectors
             val chapterElements = pageDoc.select(selectors.chapterList)
-            if (chapterElements.size > 0) {
-                android.util.Log.d("JsonExtensionSource", "Found ${chapterElements.size} chapters on page")
+            val actualChapterElements = if (chapterElements.isNotEmpty()) {
+                // Check if the selector points to individual chapters or a container
+                if (chapterElements.size == 1) {
+                    // Likely a container element
+                    val container = chapterElements.first()
+                    if (container != null) {
+                        container.children().filter { child ->
+                            child.selectFirst("a") != null
+                        }
+                    } else {
+                        emptyList()
+                    }
+                } else {
+                    val firstElement = chapterElements.firstOrNull()
+                    val hasChapterTitle = if (firstElement != null && selectors.chapterTitle.isNotEmpty()) {
+                        firstElement.selectFirst(selectors.chapterTitle) != null
+                    } else if (firstElement != null) {
+                        firstElement.selectFirst("a") != null
+                    } else {
+                        false
+                    }
+
+                    if (hasChapterTitle) {
+                        chapterElements
+                    } else {
+                        chapterElements.flatMap { container ->
+                            container.children().filter { child ->
+                                child.selectFirst("a") != null
+                            }
+                        }
+                    }
+                }
+            } else {
+                emptyList()
             }
             
-            chapterElements.forEachIndexed { index, element ->
-                // Get the chapter title and URL using the specified selectors
-                val titleElement = if (selectors.chapterTitle.isNotEmpty()) {
-                    element.selectFirst(selectors.chapterTitle)
-                } else {
-                    element.selectFirst("a")
-                }
-                
-                val urlElement = if (selectors.chapterUrl.isNotEmpty()) {
-                    element.selectFirst(selectors.chapterUrl)
-                } else {
-                    element.selectFirst("a")
-                }
-                
-                if (titleElement != null && urlElement != null) {
+            if (actualChapterElements.size > 0) {
+                android.util.Log.d("JsonExtensionSource", "Found ${actualChapterElements.size} chapters on page")
+            }
+            
+            actualChapterElements.forEachIndexed { index, element ->
+                // Collect all possible anchors inside the element based on chapterUrl selector or generic "a"
+                val anchorSelector = if (selectors.chapterUrl.isNotEmpty()) selectors.chapterUrl else "a"
+                val titleSelector = if (selectors.chapterTitle.isNotEmpty()) selectors.chapterTitle else "a"
+
+                val anchors = element.select(anchorSelector)
+                val titles = element.select(titleSelector)
+
+                // Fallback: if counts mismatch, map by index; otherwise treat same element
+                val loopCount = maxOf(anchors.size, titles.size).takeIf { it > 0 } ?: 1
+
+                for (i in 0 until loopCount) {
+                    val urlElement = anchors.getOrNull(i) ?: anchors.firstOrNull() ?: element
+                    val titleElement = titles.getOrNull(i) ?: titles.firstOrNull() ?: element
+
                     val chapterTitle = titleElement.text().trim()
                     val chapterUrl = urlElement.attr("href")
-                    
+
                     if (chapterTitle.isNotEmpty() && chapterUrl.isNotEmpty()) {
-                        // Extract date if selector is provided (simplified for performance)
                         val chapterDate = if (!selectors.chapterDate.isNullOrEmpty()) {
                             element.selectFirst(selectors.chapterDate)?.text() ?: ""
                         } else ""
-                        
+
                         chapters.add(
                             Chapter(
                                 id = generateChapterId(novelId, chapters.size + 1),
@@ -231,10 +316,9 @@ class JsonExtensionSource(
                         )
                     }
                 }
-                
+
                 // Yield to UI thread periodically for large lists to prevent ANR
-                if (chapterElements.size > 1000 && index % 100 == 0 && index > 0) {
-                    // This is in a suspend function, so we can yield without blocking
+                if (actualChapterElements.size > 1000 && index % 100 == 0 && index > 0) {
                     kotlinx.coroutines.yield()
                 }
             }
@@ -249,7 +333,33 @@ class JsonExtensionSource(
             hasNextPage = nextPageElement != null
             if (hasNextPage) {
                 val nextUrl = nextPageElement!!.attr("href")
-                currentUrl = resolveUrl(nextUrl)
+                currentUrl = if (nextUrl.startsWith("http")) {
+                    nextUrl
+                } else {
+                    // Handle relative URLs for separate chapter list pages
+                    if (config.settings.separateChapterListPage && !config.urls.chapterList.isNullOrEmpty()) {
+                        // For separate chapter list pages, construct the URL properly
+                        val baseChapterUrl = config.urls.chapterList
+                            .replace("{id}", extractIdFromUrl(novelUrl))
+                            .replace("{novel_url}", novelUrl)
+                        
+                        // If next URL contains page parameter, use it directly
+                        if (nextUrl.contains("page=")) {
+                            resolveUrl(nextUrl)
+                        } else {
+                            // Otherwise, try to extract page number and construct URL
+                            val pageMatch = Regex("page[=/](\\d+)").find(nextUrl)
+                            if (pageMatch != null) {
+                                val pageNum = pageMatch.groupValues[1]
+                                resolveUrl(baseChapterUrl.replace("{page}", pageNum))
+                            } else {
+                                resolveUrl(nextUrl)
+                            }
+                        }
+                    } else {
+                        resolveUrl(nextUrl)
+                    }
+                }
                 // Add delay between requests
                 delay(config.settings.delayBetweenRequests)
             }
@@ -335,24 +445,33 @@ class JsonExtensionSource(
     }
     
     override suspend fun getPopularNovels(page: Int): List<Novel> {
-        if (config.urls.popular.isNullOrEmpty()) return emptyList()
+        android.util.Log.d("JsonExtensionSource", "getPopularNovels called for ${config.id} with page $page")
+        android.util.Log.d("JsonExtensionSource", "Popular URL: ${config.urls.popular}")
+        android.util.Log.d("JsonExtensionSource", "Popular selectors: ${config.selectors.popular}")
+        
+        if (config.urls.popular.isNullOrEmpty() || config.selectors.popular == null) {
+            android.util.Log.d("JsonExtensionSource", "No popular novels support - URL empty: ${config.urls.popular.isNullOrEmpty()}, selectors null: ${config.selectors.popular == null}")
+            return emptyList()
+        }
         
         val popularUrl = config.urls.popular.replace("{page}", page.toString())
         val fullUrl = resolveUrl(popularUrl)
+        android.util.Log.d("JsonExtensionSource", "Fetching popular novels from: $fullUrl")
+        
         val html = httpClient.get(fullUrl)
         val document = Jsoup.parse(html)
         
-        return parseNovelList(document, config.selectors.search.novelList) { element ->
-            val title = element.selectFirst(config.selectors.search.novelTitle)?.text() ?: ""
-            val author = if (!config.selectors.search.novelAuthor.isNullOrEmpty()) {
-                element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
+        val novels = parseNovelList(document, config.selectors.popular.novelList) { element ->
+            val title = element.selectFirst(config.selectors.popular.novelTitle)?.text() ?: ""
+            val author = if (!config.selectors.popular.novelAuthor.isNullOrEmpty()) {
+                element.selectFirst(config.selectors.popular.novelAuthor)?.text() ?: ""
             } else ""
-            val coverUrl = if (!config.selectors.search.novelCover.isNullOrEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl()
+            val coverUrl = if (!config.selectors.popular.novelCover.isNullOrEmpty()) {
+                element.selectFirst(config.selectors.popular.novelCover)?.getBestImageUrl()
             } else null
             val resolvedCover = coverUrl ?: element.selectFirst("img[data-src]")?.getBestImageUrl()
                 ?: element.selectFirst("img")?.getBestImageUrl() ?: ""
-            val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
+            val novelUrl = element.selectFirst(config.selectors.popular.novelUrl)?.attr("href") ?: ""
             
             Novel(
                 id = generateNovelId(novelUrl),
@@ -363,27 +482,32 @@ class JsonExtensionSource(
                 url = resolveUrl(novelUrl)
             )
         }
+        
+        android.util.Log.d("JsonExtensionSource", "Found ${novels.size} popular novels")
+        return novels
     }
     
     override suspend fun getLatestNovels(page: Int): List<Novel> {
-        if (config.urls.latest.isNullOrEmpty()) return emptyList()
+        if (config.urls.latest.isNullOrEmpty() || config.selectors.latest == null) {
+            return emptyList()
+        }
         
         val latestUrl = config.urls.latest.replace("{page}", page.toString())
         val fullUrl = resolveUrl(latestUrl)
         val html = httpClient.get(fullUrl)
         val document = Jsoup.parse(html)
         
-        return parseNovelList(document, config.selectors.search.novelList) { element ->
-            val title = element.selectFirst(config.selectors.search.novelTitle)?.text() ?: ""
-            val author = if (!config.selectors.search.novelAuthor.isNullOrEmpty()) {
-                element.selectFirst(config.selectors.search.novelAuthor)?.text() ?: ""
+        return parseNovelList(document, config.selectors.latest.novelList) { element ->
+            val title = element.selectFirst(config.selectors.latest.novelTitle)?.text() ?: ""
+            val author = if (!config.selectors.latest.novelAuthor.isNullOrEmpty()) {
+                element.selectFirst(config.selectors.latest.novelAuthor)?.text() ?: ""
             } else ""
-            val coverUrl = if (!config.selectors.search.novelCover.isNullOrEmpty()) {
-                element.selectFirst(config.selectors.search.novelCover)?.getBestImageUrl()
+            val coverUrl = if (!config.selectors.latest.novelCover.isNullOrEmpty()) {
+                element.selectFirst(config.selectors.latest.novelCover)?.getBestImageUrl()
             } else null
             val resolvedCover = coverUrl ?: element.selectFirst("img[data-src]")?.getBestImageUrl()
                 ?: element.selectFirst("img")?.getBestImageUrl() ?: ""
-            val novelUrl = element.selectFirst(config.selectors.search.novelUrl)?.attr("href") ?: ""
+            val novelUrl = element.selectFirst(config.selectors.latest.novelUrl)?.attr("href") ?: ""
             
             Novel(
                 id = generateNovelId(novelUrl),
